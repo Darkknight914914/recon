@@ -8,7 +8,7 @@ var ReconExport = (function () {
 
   var LABEL = {
     mismatch: 'Break', missing_in_b: 'Missing in B', missing_in_a: 'Missing in A',
-    matched_no_key: 'Matched without ID', matched: 'Matched', duplicate: 'Duplicate'
+    matched_no_key: 'Matched without ID', matched_ml: 'Matched by model', matched: 'Matched', duplicate: 'Duplicate'
   };
 
   function v(x) { return x === undefined || x === null ? '' : x; }
@@ -20,6 +20,7 @@ var ReconExport = (function () {
     if (res.status === 'missing_in_b') return res.a && res.a.duplicate ? 'Booked twice in A; this copy has no counterpart in B' : 'In A, not found in B';
     if (res.status === 'missing_in_a') return res.b && res.b.duplicate ? 'Appears twice in B; this copy has no counterpart in A' : 'In B, not found in A';
     if (res.status === 'matched_no_key') return 'No matching ID; paired on values';
+    if (res.status === 'matched_ml') return 'No matching ID; paired by the match model (' + Math.round((res.score || 0) * 100) + ' %) and confirmed by you' + (res.diffs && res.diffs.length ? '. Differences: ' + res.diffs.map(function (d) { return d.field + ' ' + d.note; }).join('; ') : '');
     if (res.status === 'duplicate') return 'Same ID appears more than once on this side';
     return '';
   }
@@ -42,13 +43,14 @@ var ReconExport = (function () {
       ['Run at', meta.ranAt || new Date()],
       ['', ''],
       ['Rows in A', st.rowsA], ['Rows in B', st.rowsB],
-      ['Matched', st.matched], ['Matched without ID', st.matchedNoKey], ['Breaks', st.mismatch],
+      ['Matched', st.matched], ['Matched without ID', st.matchedNoKey], ['Matched by model (confirmed)', st.matchedMl || 0], ['Breaks', st.mismatch],
       ['Missing in B', st.missingInB], ['Missing in A', st.missingInA],
       ['Duplicates in A', st.duplicatesA], ['Duplicates in B', st.duplicatesB]
     ];
+    if (meta.modelInfo) sum.push(['', ''], ['Match model', meta.modelInfo]);
     var sumStyles = { '0,0': 'head', '0,1': 'head' };
-    [11, 12, 13].forEach(function (r) { if (sum[r][1]) sumStyles[r + ',1'] = 'err'; });
-    [14, 15].forEach(function (r) { if (sum[r][1]) sumStyles[r + ',1'] = 'warn'; });
+    [12, 13, 14].forEach(function (r) { if (sum[r][1]) sumStyles[r + ',1'] = 'err'; });
+    [15, 16].forEach(function (r) { if (sum[r][1]) sumStyles[r + ',1'] = 'warn'; });
     sheets.push({ name: 'Summary', rows: sum, styles: sumStyles, widths: [22, 70] });
 
     // Totals
@@ -82,7 +84,7 @@ var ReconExport = (function () {
       });
       var r = exc.length;
       exc.push(row);
-      eStyles[r + ',0'] = res.status === 'matched_no_key' || res.status === 'duplicate' ? 'warn' : 'err';
+      eStyles[r + ',0'] = res.status === 'matched_no_key' || res.status === 'matched_ml' || res.status === 'duplicate' ? 'warn' : 'err';
       if (res.status === 'mismatch') {
         res.diffs.forEach(function (d) {
           var k = compCols.findIndex(function (c) { return (c.a === c.b ? c.a : c.a + ' / ' + c.b) === d.field; });
@@ -97,8 +99,8 @@ var ReconExport = (function () {
     var mat = [['A row', 'B row', 'Key', 'How']];
     var mStyles = {};
     head(mat, mStyles, 0, 4);
-    out.results.filter(function (r) { return r.status === 'matched' || r.status === 'matched_no_key'; }).forEach(function (res) {
-      mat.push([res.a.row, res.b.row, cell(kA >= 0 ? res.a.r[kA] : ''), res.via === 'key' ? 'ID' : 'Values']);
+    out.results.filter(function (r) { return r.status === 'matched' || r.status === 'matched_no_key' || r.status === 'matched_ml'; }).forEach(function (res) {
+      mat.push([res.a.row, res.b.row, cell(kA >= 0 ? res.a.r[kA] : ''), res.via === 'key' ? 'ID' : res.via === 'model' ? 'Model ' + Math.round(res.score * 100) + ' %' : 'Values']);
     });
     sheets.push({ name: 'Matched', rows: mat, styles: mStyles, freezeRow: 1, widths: [7, 7, 30, 8] });
 
@@ -121,7 +123,7 @@ var ReconExport = (function () {
         if (res.status === 'missing_in_b' || res.status === 'missing_in_a') mark(rec, S.headers.map(function (h, c) { return c; }), 'err');
         else if (res.status === 'mismatch') {
           res.diffs.forEach(function (d) { mark(rec, [which === 'a' ? d.colA : d.colB], 'err'); });
-        } else if (res.status === 'matched_no_key') mark(rec, [kA >= 0 && which === 'a' ? kA : kB], 'warn');
+        } else if (res.status === 'matched_no_key' || res.status === 'matched_ml') mark(rec, [kA >= 0 && which === 'a' ? kA : kB], 'warn');
       });
       out.duplicates.forEach(function (res) { mark(all(res), [which === 'a' ? kA : kB], 'warn'); });
       return { name: S.name, rows: rows, styles: styles, freezeRow: 1, widths: S.headers.map(function (h) { return Math.max(10, String(h).length + 4); }) };

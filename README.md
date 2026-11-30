@@ -1,8 +1,8 @@
-# Recon: two-sided reconciliation for Excel and CSV
+# Recon: two-sided reconciliation for Excel and CSV, with a match model
 
 **[Try it live](https://darkknight914914.github.io/recon/)**: opens with sample data, or load your own two files. Files are read in your browser and never uploaded.
 
-![Recon matching an internal crypto ledger against a custody statement](docs/screenshot.png)
+![Recon's importance matrix: which inputs drive the match model, overall and per asset](docs/screenshot.png)
 
 Operations and finance teams spend hours putting two exports side by side: the internal ledger against the bank or custody statement, the payout file against what actually settled, one system's export against another's. Recon does that matching and explains every difference.
 
@@ -24,6 +24,30 @@ Operations and finance teams spend hours putting two exports side by side: the i
 
 Everything is editable: add match columns, change tolerances, switch the sign convention. The setup is remembered for files with the same columns.
 
+## Six steps
+
+`01 Ingest → 02 Configure → 03 Reconcile → 04 Train → 05 Analyze → 06 Predict`
+
+Steps 01–03 are the rule-based reconciliation described above. Steps 04–06 add machine learning for the rows that rules can't pair, typically statement lines that arrive without a transaction ID.
+
+### 04 Train: a match model that learns from your own data
+
+- **Labels come for free.** Every pair matched by ID in step 03 is a known true pair. The closest wrong candidates (similar amount, date and asset) and random others become known non-pairs.
+- **The ID is never an input.** The model only sees what is still available when the ID is missing: amount gap, exact amount, days apart, same asset, text similarity of the descriptions, a shared reference (e.g. `WD-1042` in both texts) and direction.
+- **Augmentation.** ID-matched pairs are usually near-perfect, while the leftovers are the messy ones (fee deducted, settled late, reference missing). Each real pair gets a varied copy so the model learns that a true match can differ a little. Without this, the model learned one rule ("exact amount = match") and missed fee-netted pairs.
+- **Model.** L2-regularised logistic regression with class weights, trained in the browser in about 0.1 s. Simple on purpose: every proposal can be explained.
+- **Honest evaluation.** 25 % of transactions are held back (a pair and its wrong candidates stay together), and the page reports AUC, precision and recall on those plus a score histogram.
+
+### 05 Analyze: importance matrix
+
+Like a coefficient-of-prognosis matrix in surrogate modelling: rows are groups (all transactions and each asset/currency), columns are the inputs, each cell is that input's share of the model's matching power (permutation importance, AUC drop when the input is shuffled), and the last column is the AUC per group. Also shows the model weights and the confusion matrix.
+
+### 06 Predict: proposals you accept or reject
+
+The model scores every combination of unmatched rows, proposes the best one-to-one pairs with a probability and the top reasons ("identical amount", "2 days apart", "descriptions 63 % alike"), and waits for your decision. Accepted pairs count as matched in the workbook; accepts and rejects are added to the training data for the next model. The model is kept in the browser, so next month's files can use it straight away.
+
+On the sample month (160 transactions, 19 statement rows without an ID): test AUC 1.00, precision 91 %, recall 100 %, and all 16 proposals above 60 % were the true hidden pairs.
+
 ## Run it
 
 - **Online:** the live link above (GitHub Pages).
@@ -33,20 +57,22 @@ Everything is editable: add match columns, change tolerances, switch the sign co
 
 | Path | What |
 |---|---|
+| `src/ml.js` | Match model: pair features, training set with hard negatives and augmentation, logistic regression, AUC/precision/recall, permutation importance, one-to-one proposals with explanations |
 | `src/recon.js` | Matching engine: key matching, tolerances, sign conventions, fallback pairing, duplicates, totals, mapping suggestions. Pure JavaScript, no DOM. |
 | `src/export.js` | Builds the recon workbook and the breaks CSV |
 | `src/app.js`, `src/template.html` | The page |
 | `src/sample.js` | Sample ledger and custody statement with planted breaks |
 | `vendor/` | Spreadsheet reading (CSV, number and date parsing) and a dependency-free .xlsx writer, copied in so the repo has no build dependencies |
-| `tests/recon.test.js` | 22 tests, run with `node tests/recon.test.js` |
+| `tests/recon.test.js` | 28 tests (including model accuracy on hidden pairs), run with `node tests/recon.test.js` |
 | `build.py` | Builds `index.html` (one self-contained page) from the sources |
 
 ## Status
 
-Prototype, tested on sample crypto ledger/custody data, bank-vs-ledger exports and 20,000-row files (matched in well under a second). Built with Claude as a coding partner.
+Prototype, tested on sample crypto ledger/custody data, bank-vs-ledger exports and 20,000-row files (matched in well under a second; the model trains on 2,000 pairs in a few seconds). Built with Claude as a coding partner.
 
 ## Ideas for next versions
 
+- Break-cause classifier (timing, fee, FX, duplicate, typo) trained on resolved breaks
 - Many-to-one matching (one statement line settling several ledger bookings, e.g. batched withdrawals or fees netted out)
 - Fee handling: compare `amount` against `amount − fee`
 - Ageing of open items (how long has a break been open?)

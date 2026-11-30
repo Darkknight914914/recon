@@ -1,40 +1,94 @@
 /**
- * Recon — sample data: an internal ledger vs. a custody statement for crypto
- * withdrawals and deposits, with planted breaks.
+ * Recon — sample data: an internal crypto ledger against a custody statement.
+ *
+ * About 160 transactions over a month. Most carry the same transaction hash on
+ * both sides; some statement rows arrive without a hash (manual or omnibus
+ * bookings), so only their description, amount, date and asset can tie them to
+ * the ledger. That is what the match model learns to do.
+ *
+ * Planted problems are listed in `truth` so tests can check them.
  */
 var ReconSample = (function () {
   'use strict';
+
+  function rng(seed) {
+    var s = seed >>> 0;
+    return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  }
+
   function build(now) {
     now = now || new Date();
-    var d = function (off) { return new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); };
-    var h = function (n) { return '0x' + (n * 2654435761 >>> 0).toString(16).padStart(8, '0') + 'a4f9c2' + String(n).padStart(4, '0'); };
+    var rand = rng(20261130);
+    var day = function (off) { return new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); };
+    var pick = function (arr) { return arr[Math.floor(rand() * arr.length)]; };
+    var hash = function (n) {
+      var h = '';
+      for (var i = 0; i < 16; i++) h += '0123456789abcdef'.charAt(Math.floor(rand() * 16));
+      return '0x' + h + String(n).padStart(4, '0');
+    };
+    var round = function (x, dp) { var f = Math.pow(10, dp); return Math.round(x * f) / f; };
 
-    var ledger = [['Tx hash', 'Asset', 'Amount', 'Booked date', 'Wallet', 'Note']];
-    var statement = [['Transaction ID', 'Coin', 'Quantity', 'Settled at', 'Fee']];
-    var tx = [
-      [1, 'BTC', 0.52, -14], [2, 'ETH', 12.4, -13], [3, 'USDC', 25000, -13], [4, 'BTC', -0.15, -12], [5, 'ETH', 3.1, -11],
-      [6, 'USDC', -1200, -10], [7, 'BTC', 1.002, -9], [8, 'ETH', -0.75, -8], [9, 'USDC', 8800, -7], [10, 'BTC', 0.0375, -6],
-      [11, 'ETH', 5.25, -5], [12, 'USDC', 15000, -4], [13, 'BTC', -0.3, -3], [14, 'ETH', 2.2, -2], [15, 'USDC', 4100, -1]
+    var COUNTER = ['Kraken', 'Coinbase Prime', 'Bitstamp', 'Client 4471', 'Client 1820', 'Client 9034', 'Treasury', 'Market maker'];
+    var ASSETS = [
+      { a: 'BTC', min: 0.01, max: 2.5, dp: 6, fee: 0.0002 },
+      { a: 'ETH', min: 0.2, max: 40, dp: 4, fee: 0.002 },
+      { a: 'USDC', min: 500, max: 60000, dp: 2, fee: 2.5 }
     ];
-    tx.forEach(function (t) {
-      var wallet = t[1] === 'BTC' ? 'Cold 1' : t[1] === 'ETH' ? 'Hot 2' : 'Hot 3';
-      ledger.push([h(t[0]), t[1], t[2], d(t[3]), wallet, '']);
-      statement.push([h(t[0]).toUpperCase().replace(/^0X/, ''), t[1], t[2], d(t[3] + (t[0] % 4 === 0 ? 1 : 0)), t[1] === 'USDC' ? 2 : 0.0001]);
+
+    var ledger = [['Tx hash', 'Asset', 'Amount', 'Booked date', 'Counterparty', 'Reference']];
+    var statement = [['Transaction ID', 'Coin', 'Quantity', 'Settled at', 'Fee', 'Description']];
+    var truth = { noIdPairs: [], feeNet: [], planted: {} };
+
+    var N = 160;
+    var txs = [];
+    for (var i = 0; i < N; i++) {
+      var as = ASSETS[i % 3];
+      var out = rand() < 0.45;                      // withdrawal (negative) or deposit
+      var amt = round(as.min + rand() * (as.max - as.min), as.dp) * (out ? -1 : 1);
+      var off = -30 + Math.floor(i * 29 / N);
+      var ref = (out ? 'WD-' : 'DP-') + (1000 + i);
+      var cp = pick(COUNTER);
+      txs.push({ i: i, as: as, amt: amt, off: off, ref: ref, cp: cp, hash: hash(i), out: out });
+    }
+
+    txs.forEach(function (t) {
+      ledger.push([t.hash, t.as.a, t.amt, day(t.off), t.cp, t.ref]);
+      var lag = rand() < 0.75 ? 0 : 1;
+      var qty = t.amt;
+      var fee = t.out ? t.as.fee : 0;
+      var desc = (t.out ? 'Withdrawal to ' : 'Deposit from ') + t.cp + (rand() < 0.85 ? ' ' + t.ref : '');
+      var id = t.hash.toUpperCase().replace(/^0X/, '');
+      // ~12 % of statement rows come without a hash
+      var noId = rand() < 0.12;
+      if (noId) {
+        id = '';
+        // some of these also settle later or net of a fee, so exact value matching misses them
+        if (rand() < 0.6) lag = 2 + Math.floor(rand() * 2);
+        if (t.out && rand() < 0.5) { qty = round(t.amt + t.as.fee, t.as.dp); truth.feeNet.push(t.i); }
+      }
+      statement.push([id, t.as.a, qty, day(t.off + lag), fee, desc]);
+      if (noId) truth.noIdPairs.push({ a: t.i + 2, b: statement.length });   // spreadsheet row numbers
     });
 
-    // planted breaks
-    statement[3][2] = 24990;                         // USDC amount differs by -10
-    statement[5][3] = d(-11 + 3);                    // ETH settled 3 days later (tolerance 1)
-    statement[8][1] = 'WETH';                        // asset differs
-    statement.splice(10, 1);                         // tx 10 missing on the statement
-    statement.push([h(99), 'ETH', 0.9, d(-2), 0.0001]);   // on the statement, never booked
-    ledger.push([h(12), 'USDC', 15000, d(-4), 'Hot 3', 'booked twice']);   // duplicate booking
-    statement.push(['', 'BTC', 0.25, d(-1), 0.0001]);     // custody row without ID ...
-    ledger.push(['', 'BTC', 0.25, d(-1), 'Cold 1', 'manual entry']);       // ... matches a ledger row without ID
+    // planted breaks on rows that keep their hash
+    function withId(from) { for (var k = from; k < statement.length; k++) if (statement[k][0]) return k; return -1; }
+    var r1 = withId(12); statement[r1][2] = round(statement[r1][2] - (statement[r1][1] === 'USDC' ? 10 : statement[r1][1] === 'ETH' ? 0.1 : 0.001), 6);
+    var r2 = withId(30); statement[r2][3] = new Date(statement[r2][3].getTime() + 4 * 86400000);
+    var r3 = withId(50); statement[r3][1] = statement[r3][1] === 'ETH' ? 'WETH' : statement[r3][1] === 'USDC' ? 'USDT' : 'WBTC';
+    var r4 = withId(70); var missingTx = statement[r4][0]; statement.splice(r4, 1);
+    truth.planted = { amountRow: r1 + 1, lateRow: r2 + 1, assetRow: r3 + 1, missingInB: missingTx };
+    // shift recorded no-ID pair rows after the splice
+    truth.noIdPairs.forEach(function (p) { if (p.b > r4 + 1) p.b--; });
+
+    // unbooked on the statement, and a double booking in the ledger
+    statement.push([hash(900).toUpperCase().replace(/^0X/, ''), 'ETH', 0.9, day(-2), 0, 'Deposit from Client 1820']);
+    var dup = ledger[60].slice(); ledger.push(dup);
+    truth.planted.duplicateHash = dup[0];
 
     return {
       a: { name: 'Internal ledger', rows: ledger },
-      b: { name: 'Custody statement', rows: statement }
+      b: { name: 'Custody statement', rows: statement },
+      truth: truth
     };
   }
   return { build: build };

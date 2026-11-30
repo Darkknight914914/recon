@@ -2,7 +2,7 @@
 import pathlib
 root = pathlib.Path(__file__).resolve().parent
 libs = "\n".join((root / f).read_text() for f in
-                 ["vendor/sheet-engine.js", "vendor/sheet-io.js", "src/recon.js", "src/sample.js", "src/export.js"])
+                 ["vendor/sheet-engine.js", "vendor/sheet-io.js", "src/recon.js", "src/ml.js", "src/sample.js", "src/export.js"])
 app = (root / "src/app.js").read_text()
 for name, s in [("libs", libs), ("app", app)]:
     assert "</script" not in s.lower(), name

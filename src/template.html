@@ -25,6 +25,9 @@
   --warn-bg: #fff1cc;
   --ok: #1d7a46;
   --ok-bg: #e2f4ea;
+  --seq-0: #f1f6fd; --seq-1: #cce3fd; --seq-2: #9dc8f7; --seq-3: #6aabf1; --seq-4: #338ced; --seq-5: #2370cd; --seq-6: #1757ac;
+  --seq-ink-lo: #14211e; --seq-ink-hi: #ffffff;
+  --s1: #257de0; --s2: #f47230;
   --f-ui: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
 }
@@ -33,14 +36,14 @@
     --paper: #0e1514; --surface: #151f1d; --sunken: #1b2725; --ink: #e3ece9; --muted: #98aaa4; --line: #283633;
     --accent: #5cc4ae; --accent-ink: #08201b; --accent-soft: #173832;
     --a: #8db4ec; --a-soft: #1b2a40; --b: #e2a670; --b-soft: #3a2817;
-    --err: #ff8a7a; --err-bg: #3a1b18; --warn: #f2c04d; --warn-bg: #352a10; --ok: #6fd39b; --ok-bg: #163324; color-scheme: dark;
+    --err: #ff8a7a; --err-bg: #3a1b18; --warn: #f2c04d; --warn-bg: #352a10; --ok: #6fd39b; --ok-bg: #163324; --seq-0: #18212c; --seq-1: #1b3150; --seq-2: #1b4f8f; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #6aabf1; --seq-6: #9dc8f7; --seq-ink-lo: #e3ece9; --seq-ink-hi: #0b1220; --s1: #338ced; --s2: #e76624; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --paper: #0e1514; --surface: #151f1d; --sunken: #1b2725; --ink: #e3ece9; --muted: #98aaa4; --line: #283633;
   --accent: #5cc4ae; --accent-ink: #08201b; --accent-soft: #173832;
   --a: #8db4ec; --a-soft: #1b2a40; --b: #e2a670; --b-soft: #3a2817;
-  --err: #ff8a7a; --err-bg: #3a1b18; --warn: #f2c04d; --warn-bg: #352a10; --ok: #6fd39b; --ok-bg: #163324; color-scheme: dark;
+  --err: #ff8a7a; --err-bg: #3a1b18; --warn: #f2c04d; --warn-bg: #352a10; --ok: #6fd39b; --ok-bg: #163324; --seq-0: #18212c; --seq-1: #1b3150; --seq-2: #1b4f8f; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #6aabf1; --seq-6: #9dc8f7; --seq-ink-lo: #e3ece9; --seq-ink-hi: #0b1220; --s1: #338ced; --s2: #e76624; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
@@ -90,6 +93,9 @@ select, input[type=number], input[type=text] { width: 100%; border: 1px solid va
 .panel > header { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .panel > header h2 { font-size: 16px; font-weight: 600; }
 .setup { margin-top: 16px; }
+.status { font-size: 13px; padding: 8px 10px; border-radius: 6px; }
+.status.ok { background: var(--ok-bg); color: var(--ok); }
+.status.bad { background: var(--err-bg); color: var(--err); }
 .setup .body { padding: 12px 16px; display: grid; gap: 14px; }
 .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .pairs { display: grid; gap: 8px; }
@@ -159,69 +165,230 @@ table.totals td.good { color: var(--ok); }
 .dl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 12px 16px; border-top: 1px solid var(--line); }
 .dl .hint { font-size: 13px; color: var(--muted); }
 footer.foot { padding-block: 20px 32px; color: var(--muted); font-size: 13px; }
+/* stepper (01 Ingest › … › 06 Predict) */
+.top .wrap { justify-content: space-between; }
+.brand { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; }
+.steps { display: flex; flex-wrap: wrap; gap: 2px; list-style: none; margin: 0; padding: 0; }
+.steps button { border: 0; background: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; color: var(--muted); font-weight: 500; display: flex; gap: 6px; align-items: baseline; }
+.steps button .n { font: 500 11px var(--f-mono); color: var(--muted); }
+.steps button:hover:not(:disabled) { background: var(--sunken); color: var(--ink); }
+.steps button[aria-current="step"] { color: var(--ink); background: var(--accent-soft); }
+.steps button[aria-current="step"] .n { color: var(--accent); }
+.steps button:disabled { opacity: .45; cursor: default; }
+.steps li + li::before { content: "›"; color: var(--line); margin: 0 2px; }
+.steps li { display: flex; align-items: center; }
+.step-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; justify-content: space-between; margin-top: 20px; }
+.step-head h2 { font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+.step-head p { margin: 4px 0 0; color: var(--muted); max-width: 70ch; }
+.step-nav { display: flex; gap: 8px; justify-content: space-between; margin-top: 20px; flex-wrap: wrap; }
+
+/* train */
+.cols2 { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+.cols2.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 960px) { .cols2, .cols2.even { grid-template-columns: minmax(0, 1fr); } }
+.body-pad { padding: 14px 16px; display: grid; gap: 12px; }
+.feat { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: start; font-size: 14px; }
+.feat input { margin-top: 4px; }
+.feat small { grid-column: 2; color: var(--muted); font-size: 12.5px; }
+.feat.na { opacity: .5; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.kpi b { display: block; font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.kpi span { font-size: 13px; color: var(--muted); }
+.chart { width: 100%; height: auto; display: block; }
+.chart text { fill: var(--muted); font: 11px var(--f-ui); }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .axis { stroke: var(--muted); stroke-width: 1; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink); padding: 0 16px 12px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.tip { position: fixed; z-index: 30; pointer-events: none; background: var(--ink); color: var(--surface); font-size: 12.5px; padding: 6px 9px; border-radius: 6px; max-width: 280px; }
+table.conf { border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+table.conf th, table.conf td { border: 1px solid var(--line); padding: 6px 12px; text-align: right; }
+table.conf th { font-weight: 500; color: var(--muted); font-size: 12px; }
+
+/* importance matrix */
+.matrix-wrap { overflow-x: auto; padding: 12px 16px 4px; }
+table.matrix { border-collapse: separate; border-spacing: 2px; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.matrix th { font-weight: 500; color: var(--muted); font-size: 12px; padding: 4px 6px; }
+table.matrix thead th { vertical-align: bottom; text-align: center; max-width: 96px; }
+table.matrix tbody th { text-align: left; white-space: nowrap; color: var(--ink); font-size: 13px; }
+table.matrix td.cell { width: 88px; height: 44px; text-align: center; border-radius: 4px; cursor: default; }
+table.matrix td.q { padding: 0 12px; color: var(--ink); white-space: nowrap; background: var(--sunken); border-radius: 4px; text-align: center; }
+.scale { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); padding: 4px 16px 14px; flex-wrap: wrap; }
+.scale .bar { display: flex; height: 10px; width: 180px; border-radius: 3px; overflow: hidden; }
+.scale .bar span { flex: 1; }
+.sel-row { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 16px 0; }
+details.pick { position: relative; }
+details.pick summary { list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 13.5px; font-weight: 500; background: var(--surface); }
+details.pick summary::-webkit-details-marker { display: none; }
+details.pick .menu { position: absolute; z-index: 10; margin-top: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; display: grid; gap: 6px; min-width: 200px; box-shadow: 0 8px 24px rgb(0 0 0 / .12); }
+details.pick .menu label { display: flex; gap: 8px; align-items: center; font-size: 13.5px; white-space: nowrap; }
+.weights { list-style: none; margin: 0; padding: 0 16px 14px; display: grid; gap: 6px; font-size: 13.5px; }
+.weights li { display: grid; grid-template-columns: minmax(90px, 130px) minmax(60px, 1fr) 52px; gap: 10px; align-items: center; }
+.weights .track { height: 10px; background: var(--sunken); border-radius: 3px; position: relative; }
+.weights .track i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--s1); }
+.weights .track i.neg { background: var(--s2); }
+.weights .track::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
+.weights .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+
+/* predict */
+.prop { padding: 12px 16px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.prop .line1 { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.prop .score { font: 600 15px var(--f-mono); min-width: 58px; }
+.prop .meter { width: 90px; height: 8px; border-radius: 4px; background: var(--sunken); overflow: hidden; }
+.prop .meter i { display: block; height: 100%; background: var(--accent); }
+.prop .reasons { display: flex; flex-wrap: wrap; gap: 6px; }
+.prop .reasons span { font-size: 12.5px; padding: 2px 8px; border-radius: 999px; background: var(--sunken); }
+.prop .reasons span.pos::before { content: "＋ "; color: var(--ok); }
+.prop .reasons span.neg::before { content: "− "; color: var(--err); }
+.prop .acts { margin-left: auto; display: flex; gap: 6px; }
+.prop.accepted { background: var(--ok-bg); }
+.prop.rejected { opacity: .55; }
+.prop .state { font-size: 12.5px; font-weight: 600; }
+.range { display: flex; align-items: center; gap: 10px; font-size: 14px; flex-wrap: wrap; }
+.range input { width: 180px; }
+.placeholder { padding: 28px 16px; color: var(--muted); text-align: center; }
+
 </style>
 
 <div class="top"><div class="wrap">
-  <h1>Recon<span>.</span></h1>
-  <p>Two-sided reconciliation for Excel and CSV: ledger against statement, export against export.</p>
+  <div class="brand"><h1>Recon<span>.</span></h1><p>Two-sided reconciliation for Excel and CSV, with a match model that learns from your data.</p></div>
+  <nav aria-label="Steps"><ol class="steps" id="steps"></ol></nav>
 </div></div>
 
 <div class="wrap">
   <div class="note" id="banner"></div>
 
-  <div class="sources">
-    <section class="src" id="srcA" aria-label="Side A"></section>
-    <div class="vs">vs</div>
-    <section class="src b" id="srcB" aria-label="Side B"></section>
-  </div>
+  <!-- 01 Ingest -->
+  <section class="step" id="step-ingest" aria-labelledby="h-ingest">
+    <div class="step-head"><div><h2 id="h-ingest">Load both sides</h2><p>Two files, or one workbook with both sheets. Drop a file on the left or right half of the window to load it as side A or B.</p></div></div>
+    <div class="sources">
+      <section class="src" id="srcA" aria-label="Side A"></section>
+      <div class="vs">vs</div>
+      <section class="src b" id="srcB" aria-label="Side B"></section>
+    </div>
+  </section>
 
-  <section class="panel setup" aria-labelledby="setupTitle">
-    <header><h2 id="setupTitle">How to match</h2><button class="btn small" id="autoMap" type="button">Suggest again from columns</button></header>
-    <div class="body">
-      <div>
-        <div class="eyebrow" style="margin-bottom:6px">Match rows on</div>
-        <div class="pairs" id="keys"></div>
-        <div class="row-actions" style="margin-top:8px"><button class="btn small" id="addKey" type="button">+ Add column to the match</button><span class="muted" style="font-size:13px" id="keyHint"></span></div>
+  <!-- 02 Configure -->
+  <section class="step" id="step-configure" aria-labelledby="h-configure" hidden>
+    <div class="step-head"><div><h2 id="h-configure">How to match</h2><p>Recon suggested these from the column names and values. The match model in step 04 uses the same amount, date and asset columns.</p></div><button class="btn small" id="autoMap" type="button">Suggest again from columns</button></div>
+    <section class="panel setup" aria-label="Matching setup">
+      <div class="body">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Match rows on</div>
+          <div class="pairs" id="keys"></div>
+          <div class="row-actions" style="margin-top:8px"><button class="btn small" id="addKey" type="button">+ Add column to the match</button><span class="muted" style="font-size:13px" id="keyHint"></span></div>
+        </div>
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Then compare</div>
+          <div class="pairs" id="compares"></div>
+          <div class="row-actions" style="margin-top:8px"><button class="btn small" id="addCmp" type="button">+ Compare another column</button></div>
+        </div>
+        <div class="opts">
+          <div class="grp"><span>Totals of</span><select id="amtA" aria-label="Amount column A"></select><span>=</span><select id="amtB" aria-label="Amount column B"></select></div>
+          <div class="grp"><span>per</span><select id="grpA" aria-label="Group column A"></select><span>=</span><select id="grpB" aria-label="Group column B"></select></div>
+          <label><input type="checkbox" id="fallback"> Pair rows without a matching ID when all compared values agree</label>
+        </div>
       </div>
-      <div>
-        <div class="eyebrow" style="margin-bottom:6px">Then compare</div>
-        <div class="pairs" id="compares"></div>
-        <div class="row-actions" style="margin-top:8px"><button class="btn small" id="addCmp" type="button">+ Compare another column</button></div>
-      </div>
-      <div class="opts">
-        <div class="grp"><span>Totals of</span><select id="amtA" aria-label="Amount column A"></select><span>=</span><select id="amtB" aria-label="Amount column B"></select></div>
-        <div class="grp"><span>per</span><select id="grpA" aria-label="Group column A"></select><span>=</span><select id="grpB" aria-label="Group column B"></select></div>
-        <label><input type="checkbox" id="fallback"> Pair rows without a matching ID when all compared values agree</label>
+    </section>
+  </section>
+
+  <!-- 03 Reconcile -->
+  <section class="step" id="step-reconcile" aria-labelledby="h-reconcile" hidden>
+    <div class="step-head"><div><h2 id="h-reconcile">Reconciliation</h2><p>Rule-based matching: by ID first, then on values. What's left over goes to the match model.</p></div></div>
+    <div class="note problem" id="problems" hidden></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="grid2">
+      <section class="panel" aria-labelledby="totTitle">
+        <header><h2 id="totTitle">Totals</h2><span class="muted" style="font-size:13px">B − A</span></header>
+        <div class="tbl-wrap" id="totals"></div>
+        <div class="foot" id="totFoot"></div>
+      </section>
+      <section class="panel" aria-labelledby="brkTitle">
+        <header><h2 id="brkTitle">Breaks</h2><div class="filters" id="filters"></div></header>
+        <ul class="items" id="items"></ul>
+        <div class="dl">
+          <span class="hint" id="dlHint">The workbook has a summary, totals, every break side by side, matched pairs and both sheets with breaks colored.</span>
+          <span style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" id="dlCsv" type="button">Breaks (.csv)</button>
+            <button class="btn primary" id="dlXlsx" type="button">Recon workbook (.xlsx)</button>
+          </span>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- 04 Train -->
+  <section class="step" id="step-train" aria-labelledby="h-train" hidden>
+    <div class="step-head"><div><h2 id="h-train">Train the match model</h2><p id="trainIntro"></p></div></div>
+    <div class="cols2">
+      <section class="panel" aria-labelledby="inTitle">
+        <header><h2 id="inTitle">Inputs</h2><span class="muted" style="font-size:13px">the ID is never an input</span></header>
+        <div class="body-pad">
+          <div id="featList" style="display:grid;gap:10px"></div>
+          <label class="toggle" style="display:flex;gap:8px;align-items:flex-start;font-size:14px"><input type="checkbox" id="augment" checked style="margin-top:4px"> <span>Teach tolerance: add a varied copy of each pair (small fee, 1–4 days late, reference missing)</span></label>
+          <label class="lbl">Test share (held back to measure accuracy)<select id="testShare"><option value="0.2">20 %</option><option value="0.25" selected>25 %</option><option value="0.3">30 %</option></select></label>
+          <button class="btn primary" id="trainBtn" type="button">Train model</button>
+          <div class="status" id="trainStatus" hidden></div>
+        </div>
+      </section>
+      <div style="display:grid;gap:16px;min-width:0">
+        <div class="kpis" id="kpis"></div>
+        <section class="panel" aria-labelledby="distTitle">
+          <header><h2 id="distTitle">Score distribution on held-back pairs</h2><span class="muted" style="font-size:13px" id="distNote"></span></header>
+          <div id="dist" style="padding:8px 8px 0"></div>
+          <div class="legend" id="distLegend"></div>
+        </section>
       </div>
     </div>
   </section>
 
-  <div class="note problem" id="problems" hidden></div>
-
-  <div class="tiles" id="tiles"></div>
-
-  <div class="grid2">
-    <section class="panel" aria-labelledby="totTitle">
-      <header><h2 id="totTitle">Totals</h2><span class="muted" style="font-size:13px">B − A</span></header>
-      <div class="tbl-wrap" id="totals"></div>
-      <div class="foot" id="totFoot"></div>
+  <!-- 05 Analyze -->
+  <section class="step" id="step-analyze" aria-labelledby="h-analyze" hidden>
+    <div class="step-head"><div><h2 id="h-analyze">What drives a match</h2><p>Importance matrix: for each group, the share of the model's matching power that comes from each input (permutation importance). The last column is the model's AUC on that group: 1.00 separates true pairs from wrong ones perfectly, 0.50 is guessing.</p></div></div>
+    <section class="panel" style="margin-top:16px" aria-labelledby="mxTitle">
+      <header><h2 id="mxTitle">Importance matrix</h2></header>
+      <div class="sel-row" id="mxSel"></div>
+      <div class="matrix-wrap" id="matrix"></div>
+      <div class="scale" id="scale"></div>
     </section>
+    <div class="cols2 even">
+      <section class="panel" aria-labelledby="wTitle">
+        <header><h2 id="wTitle">Model weights</h2><span class="muted" style="font-size:13px">per standard deviation</span></header>
+        <p class="muted" style="font-size:13px;margin:10px 16px">Blue pushes towards “same transaction”, orange away from it.</p>
+        <ul class="weights" id="weights"></ul>
+      </section>
+      <section class="panel" aria-labelledby="cTitle">
+        <header><h2 id="cTitle">Held-back pairs at the 50 % threshold</h2></header>
+        <div class="body-pad" id="confusion"></div>
+      </section>
+    </div>
+  </section>
 
-    <section class="panel" aria-labelledby="brkTitle">
-      <header><h2 id="brkTitle">Breaks</h2><div class="filters" id="filters"></div></header>
-      <ul class="items" id="items"></ul>
-      <div class="dl">
-        <span class="hint" id="dlHint">The workbook has a summary, totals, every break side by side, matched pairs and both sheets with breaks colored.</span>
+  <!-- 06 Predict -->
+  <section class="step" id="step-predict" aria-labelledby="h-predict" hidden>
+    <div class="step-head"><div><h2 id="h-predict">Proposed pairs</h2><p id="predIntro">The model scores every combination of rows that are still unmatched and proposes the best one-to-one pairs. Accept or reject each; accepted pairs count as matched in the workbook, and your answers train the next model.</p></div></div>
+    <section class="panel" style="margin-top:16px" aria-labelledby="pTitle">
+      <header><h2 id="pTitle">Proposals</h2>
+        <div class="range"><label for="minScore">Show from</label><input type="range" id="minScore" min="50" max="99" value="60"><span id="minScoreV" class="mono">60 %</span></div>
+      </header>
+      <div class="dl" style="border-top:0;border-bottom:1px solid var(--line)">
+        <span class="hint" id="predSummary"></span>
         <span style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn" id="dlCsv" type="button">Breaks (.csv)</button>
-          <button class="btn primary" id="dlXlsx" type="button">Recon workbook (.xlsx)</button>
+          <button class="btn" id="acceptHigh" type="button">Accept all ≥ 90 %</button>
+          <button class="btn primary" id="retrainBtn" type="button">Retrain with my answers</button>
         </span>
       </div>
+      <div id="proposals"></div>
     </section>
-  </div>
+  </section>
 
-  <footer class="foot">Files are read in your browser and never uploaded. Opens .xlsx, .xlsm, .xlsb, .xls, .ods, .csv and .tsv. Both sides can be two tabs of one workbook or two separate files.</footer>
+  <div class="step-nav"><button class="btn" id="backBtn" type="button">‹ Back</button><button class="btn primary" id="nextBtn" type="button">Next ›</button></div>
+
+  <footer class="foot">Files are read in your browser and never uploaded; the model trains and runs here too. Opens .xlsx, .xlsm, .xlsb, .xls, .ods, .csv and .tsv.</footer>
 </div>
+<div class="tip" id="tip" hidden></div>
 
 <input type="file" id="fileA" hidden accept=".xlsx,.xlsm,.xlsb,.xls,.xltx,.ods,.fods,.csv,.tsv,.txt">
 <input type="file" id="fileB" hidden accept=".xlsx,.xlsm,.xlsb,.xls,.xltx,.ods,.fods,.csv,.tsv,.txt">

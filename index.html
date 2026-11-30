@@ -25,6 +25,9 @@
   --warn-bg: #fff1cc;
   --ok: #1d7a46;
   --ok-bg: #e2f4ea;
+  --seq-0: #f1f6fd; --seq-1: #cce3fd; --seq-2: #9dc8f7; --seq-3: #6aabf1; --seq-4: #338ced; --seq-5: #2370cd; --seq-6: #1757ac;
+  --seq-ink-lo: #14211e; --seq-ink-hi: #ffffff;
+  --s1: #257de0; --s2: #f47230;
   --f-ui: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
 }
@@ -33,14 +36,14 @@
     --paper: #0e1514; --surface: #151f1d; --sunken: #1b2725; --ink: #e3ece9; --muted: #98aaa4; --line: #283633;
     --accent: #5cc4ae; --accent-ink: #08201b; --accent-soft: #173832;
     --a: #8db4ec; --a-soft: #1b2a40; --b: #e2a670; --b-soft: #3a2817;
-    --err: #ff8a7a; --err-bg: #3a1b18; --warn: #f2c04d; --warn-bg: #352a10; --ok: #6fd39b; --ok-bg: #163324; color-scheme: dark;
+    --err: #ff8a7a; --err-bg: #3a1b18; --warn: #f2c04d; --warn-bg: #352a10; --ok: #6fd39b; --ok-bg: #163324; --seq-0: #18212c; --seq-1: #1b3150; --seq-2: #1b4f8f; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #6aabf1; --seq-6: #9dc8f7; --seq-ink-lo: #e3ece9; --seq-ink-hi: #0b1220; --s1: #338ced; --s2: #e76624; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --paper: #0e1514; --surface: #151f1d; --sunken: #1b2725; --ink: #e3ece9; --muted: #98aaa4; --line: #283633;
   --accent: #5cc4ae; --accent-ink: #08201b; --accent-soft: #173832;
   --a: #8db4ec; --a-soft: #1b2a40; --b: #e2a670; --b-soft: #3a2817;
-  --err: #ff8a7a; --err-bg: #3a1b18; --warn: #f2c04d; --warn-bg: #352a10; --ok: #6fd39b; --ok-bg: #163324; color-scheme: dark;
+  --err: #ff8a7a; --err-bg: #3a1b18; --warn: #f2c04d; --warn-bg: #352a10; --ok: #6fd39b; --ok-bg: #163324; --seq-0: #18212c; --seq-1: #1b3150; --seq-2: #1b4f8f; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #6aabf1; --seq-6: #9dc8f7; --seq-ink-lo: #e3ece9; --seq-ink-hi: #0b1220; --s1: #338ced; --s2: #e76624; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
@@ -90,6 +93,9 @@ select, input[type=number], input[type=text] { width: 100%; border: 1px solid va
 .panel > header { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .panel > header h2 { font-size: 16px; font-weight: 600; }
 .setup { margin-top: 16px; }
+.status { font-size: 13px; padding: 8px 10px; border-radius: 6px; }
+.status.ok { background: var(--ok-bg); color: var(--ok); }
+.status.bad { background: var(--err-bg); color: var(--err); }
 .setup .body { padding: 12px 16px; display: grid; gap: 14px; }
 .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .pairs { display: grid; gap: 8px; }
@@ -159,69 +165,230 @@ table.totals td.good { color: var(--ok); }
 .dl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 12px 16px; border-top: 1px solid var(--line); }
 .dl .hint { font-size: 13px; color: var(--muted); }
 footer.foot { padding-block: 20px 32px; color: var(--muted); font-size: 13px; }
+/* stepper (01 Ingest › … › 06 Predict) */
+.top .wrap { justify-content: space-between; }
+.brand { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; }
+.steps { display: flex; flex-wrap: wrap; gap: 2px; list-style: none; margin: 0; padding: 0; }
+.steps button { border: 0; background: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; color: var(--muted); font-weight: 500; display: flex; gap: 6px; align-items: baseline; }
+.steps button .n { font: 500 11px var(--f-mono); color: var(--muted); }
+.steps button:hover:not(:disabled) { background: var(--sunken); color: var(--ink); }
+.steps button[aria-current="step"] { color: var(--ink); background: var(--accent-soft); }
+.steps button[aria-current="step"] .n { color: var(--accent); }
+.steps button:disabled { opacity: .45; cursor: default; }
+.steps li + li::before { content: "›"; color: var(--line); margin: 0 2px; }
+.steps li { display: flex; align-items: center; }
+.step-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; justify-content: space-between; margin-top: 20px; }
+.step-head h2 { font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+.step-head p { margin: 4px 0 0; color: var(--muted); max-width: 70ch; }
+.step-nav { display: flex; gap: 8px; justify-content: space-between; margin-top: 20px; flex-wrap: wrap; }
+
+/* train */
+.cols2 { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+.cols2.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 960px) { .cols2, .cols2.even { grid-template-columns: minmax(0, 1fr); } }
+.body-pad { padding: 14px 16px; display: grid; gap: 12px; }
+.feat { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: start; font-size: 14px; }
+.feat input { margin-top: 4px; }
+.feat small { grid-column: 2; color: var(--muted); font-size: 12.5px; }
+.feat.na { opacity: .5; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.kpi b { display: block; font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.kpi span { font-size: 13px; color: var(--muted); }
+.chart { width: 100%; height: auto; display: block; }
+.chart text { fill: var(--muted); font: 11px var(--f-ui); }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .axis { stroke: var(--muted); stroke-width: 1; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink); padding: 0 16px 12px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.tip { position: fixed; z-index: 30; pointer-events: none; background: var(--ink); color: var(--surface); font-size: 12.5px; padding: 6px 9px; border-radius: 6px; max-width: 280px; }
+table.conf { border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+table.conf th, table.conf td { border: 1px solid var(--line); padding: 6px 12px; text-align: right; }
+table.conf th { font-weight: 500; color: var(--muted); font-size: 12px; }
+
+/* importance matrix */
+.matrix-wrap { overflow-x: auto; padding: 12px 16px 4px; }
+table.matrix { border-collapse: separate; border-spacing: 2px; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.matrix th { font-weight: 500; color: var(--muted); font-size: 12px; padding: 4px 6px; }
+table.matrix thead th { vertical-align: bottom; text-align: center; max-width: 96px; }
+table.matrix tbody th { text-align: left; white-space: nowrap; color: var(--ink); font-size: 13px; }
+table.matrix td.cell { width: 88px; height: 44px; text-align: center; border-radius: 4px; cursor: default; }
+table.matrix td.q { padding: 0 12px; color: var(--ink); white-space: nowrap; background: var(--sunken); border-radius: 4px; text-align: center; }
+.scale { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); padding: 4px 16px 14px; flex-wrap: wrap; }
+.scale .bar { display: flex; height: 10px; width: 180px; border-radius: 3px; overflow: hidden; }
+.scale .bar span { flex: 1; }
+.sel-row { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 16px 0; }
+details.pick { position: relative; }
+details.pick summary { list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 13.5px; font-weight: 500; background: var(--surface); }
+details.pick summary::-webkit-details-marker { display: none; }
+details.pick .menu { position: absolute; z-index: 10; margin-top: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; display: grid; gap: 6px; min-width: 200px; box-shadow: 0 8px 24px rgb(0 0 0 / .12); }
+details.pick .menu label { display: flex; gap: 8px; align-items: center; font-size: 13.5px; white-space: nowrap; }
+.weights { list-style: none; margin: 0; padding: 0 16px 14px; display: grid; gap: 6px; font-size: 13.5px; }
+.weights li { display: grid; grid-template-columns: minmax(90px, 130px) minmax(60px, 1fr) 52px; gap: 10px; align-items: center; }
+.weights .track { height: 10px; background: var(--sunken); border-radius: 3px; position: relative; }
+.weights .track i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--s1); }
+.weights .track i.neg { background: var(--s2); }
+.weights .track::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
+.weights .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+
+/* predict */
+.prop { padding: 12px 16px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.prop .line1 { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.prop .score { font: 600 15px var(--f-mono); min-width: 58px; }
+.prop .meter { width: 90px; height: 8px; border-radius: 4px; background: var(--sunken); overflow: hidden; }
+.prop .meter i { display: block; height: 100%; background: var(--accent); }
+.prop .reasons { display: flex; flex-wrap: wrap; gap: 6px; }
+.prop .reasons span { font-size: 12.5px; padding: 2px 8px; border-radius: 999px; background: var(--sunken); }
+.prop .reasons span.pos::before { content: "＋ "; color: var(--ok); }
+.prop .reasons span.neg::before { content: "− "; color: var(--err); }
+.prop .acts { margin-left: auto; display: flex; gap: 6px; }
+.prop.accepted { background: var(--ok-bg); }
+.prop.rejected { opacity: .55; }
+.prop .state { font-size: 12.5px; font-weight: 600; }
+.range { display: flex; align-items: center; gap: 10px; font-size: 14px; flex-wrap: wrap; }
+.range input { width: 180px; }
+.placeholder { padding: 28px 16px; color: var(--muted); text-align: center; }
+
 </style>
 
 <div class="top"><div class="wrap">
-  <h1>Recon<span>.</span></h1>
-  <p>Two-sided reconciliation for Excel and CSV: ledger against statement, export against export.</p>
+  <div class="brand"><h1>Recon<span>.</span></h1><p>Two-sided reconciliation for Excel and CSV, with a match model that learns from your data.</p></div>
+  <nav aria-label="Steps"><ol class="steps" id="steps"></ol></nav>
 </div></div>
 
 <div class="wrap">
   <div class="note" id="banner"></div>
 
-  <div class="sources">
-    <section class="src" id="srcA" aria-label="Side A"></section>
-    <div class="vs">vs</div>
-    <section class="src b" id="srcB" aria-label="Side B"></section>
-  </div>
+  <!-- 01 Ingest -->
+  <section class="step" id="step-ingest" aria-labelledby="h-ingest">
+    <div class="step-head"><div><h2 id="h-ingest">Load both sides</h2><p>Two files, or one workbook with both sheets. Drop a file on the left or right half of the window to load it as side A or B.</p></div></div>
+    <div class="sources">
+      <section class="src" id="srcA" aria-label="Side A"></section>
+      <div class="vs">vs</div>
+      <section class="src b" id="srcB" aria-label="Side B"></section>
+    </div>
+  </section>
 
-  <section class="panel setup" aria-labelledby="setupTitle">
-    <header><h2 id="setupTitle">How to match</h2><button class="btn small" id="autoMap" type="button">Suggest again from columns</button></header>
-    <div class="body">
-      <div>
-        <div class="eyebrow" style="margin-bottom:6px">Match rows on</div>
-        <div class="pairs" id="keys"></div>
-        <div class="row-actions" style="margin-top:8px"><button class="btn small" id="addKey" type="button">+ Add column to the match</button><span class="muted" style="font-size:13px" id="keyHint"></span></div>
+  <!-- 02 Configure -->
+  <section class="step" id="step-configure" aria-labelledby="h-configure" hidden>
+    <div class="step-head"><div><h2 id="h-configure">How to match</h2><p>Recon suggested these from the column names and values. The match model in step 04 uses the same amount, date and asset columns.</p></div><button class="btn small" id="autoMap" type="button">Suggest again from columns</button></div>
+    <section class="panel setup" aria-label="Matching setup">
+      <div class="body">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Match rows on</div>
+          <div class="pairs" id="keys"></div>
+          <div class="row-actions" style="margin-top:8px"><button class="btn small" id="addKey" type="button">+ Add column to the match</button><span class="muted" style="font-size:13px" id="keyHint"></span></div>
+        </div>
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Then compare</div>
+          <div class="pairs" id="compares"></div>
+          <div class="row-actions" style="margin-top:8px"><button class="btn small" id="addCmp" type="button">+ Compare another column</button></div>
+        </div>
+        <div class="opts">
+          <div class="grp"><span>Totals of</span><select id="amtA" aria-label="Amount column A"></select><span>=</span><select id="amtB" aria-label="Amount column B"></select></div>
+          <div class="grp"><span>per</span><select id="grpA" aria-label="Group column A"></select><span>=</span><select id="grpB" aria-label="Group column B"></select></div>
+          <label><input type="checkbox" id="fallback"> Pair rows without a matching ID when all compared values agree</label>
+        </div>
       </div>
-      <div>
-        <div class="eyebrow" style="margin-bottom:6px">Then compare</div>
-        <div class="pairs" id="compares"></div>
-        <div class="row-actions" style="margin-top:8px"><button class="btn small" id="addCmp" type="button">+ Compare another column</button></div>
-      </div>
-      <div class="opts">
-        <div class="grp"><span>Totals of</span><select id="amtA" aria-label="Amount column A"></select><span>=</span><select id="amtB" aria-label="Amount column B"></select></div>
-        <div class="grp"><span>per</span><select id="grpA" aria-label="Group column A"></select><span>=</span><select id="grpB" aria-label="Group column B"></select></div>
-        <label><input type="checkbox" id="fallback"> Pair rows without a matching ID when all compared values agree</label>
+    </section>
+  </section>
+
+  <!-- 03 Reconcile -->
+  <section class="step" id="step-reconcile" aria-labelledby="h-reconcile" hidden>
+    <div class="step-head"><div><h2 id="h-reconcile">Reconciliation</h2><p>Rule-based matching: by ID first, then on values. What's left over goes to the match model.</p></div></div>
+    <div class="note problem" id="problems" hidden></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="grid2">
+      <section class="panel" aria-labelledby="totTitle">
+        <header><h2 id="totTitle">Totals</h2><span class="muted" style="font-size:13px">B − A</span></header>
+        <div class="tbl-wrap" id="totals"></div>
+        <div class="foot" id="totFoot"></div>
+      </section>
+      <section class="panel" aria-labelledby="brkTitle">
+        <header><h2 id="brkTitle">Breaks</h2><div class="filters" id="filters"></div></header>
+        <ul class="items" id="items"></ul>
+        <div class="dl">
+          <span class="hint" id="dlHint">The workbook has a summary, totals, every break side by side, matched pairs and both sheets with breaks colored.</span>
+          <span style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" id="dlCsv" type="button">Breaks (.csv)</button>
+            <button class="btn primary" id="dlXlsx" type="button">Recon workbook (.xlsx)</button>
+          </span>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- 04 Train -->
+  <section class="step" id="step-train" aria-labelledby="h-train" hidden>
+    <div class="step-head"><div><h2 id="h-train">Train the match model</h2><p id="trainIntro"></p></div></div>
+    <div class="cols2">
+      <section class="panel" aria-labelledby="inTitle">
+        <header><h2 id="inTitle">Inputs</h2><span class="muted" style="font-size:13px">the ID is never an input</span></header>
+        <div class="body-pad">
+          <div id="featList" style="display:grid;gap:10px"></div>
+          <label class="toggle" style="display:flex;gap:8px;align-items:flex-start;font-size:14px"><input type="checkbox" id="augment" checked style="margin-top:4px"> <span>Teach tolerance: add a varied copy of each pair (small fee, 1–4 days late, reference missing)</span></label>
+          <label class="lbl">Test share (held back to measure accuracy)<select id="testShare"><option value="0.2">20 %</option><option value="0.25" selected>25 %</option><option value="0.3">30 %</option></select></label>
+          <button class="btn primary" id="trainBtn" type="button">Train model</button>
+          <div class="status" id="trainStatus" hidden></div>
+        </div>
+      </section>
+      <div style="display:grid;gap:16px;min-width:0">
+        <div class="kpis" id="kpis"></div>
+        <section class="panel" aria-labelledby="distTitle">
+          <header><h2 id="distTitle">Score distribution on held-back pairs</h2><span class="muted" style="font-size:13px" id="distNote"></span></header>
+          <div id="dist" style="padding:8px 8px 0"></div>
+          <div class="legend" id="distLegend"></div>
+        </section>
       </div>
     </div>
   </section>
 
-  <div class="note problem" id="problems" hidden></div>
-
-  <div class="tiles" id="tiles"></div>
-
-  <div class="grid2">
-    <section class="panel" aria-labelledby="totTitle">
-      <header><h2 id="totTitle">Totals</h2><span class="muted" style="font-size:13px">B − A</span></header>
-      <div class="tbl-wrap" id="totals"></div>
-      <div class="foot" id="totFoot"></div>
+  <!-- 05 Analyze -->
+  <section class="step" id="step-analyze" aria-labelledby="h-analyze" hidden>
+    <div class="step-head"><div><h2 id="h-analyze">What drives a match</h2><p>Importance matrix: for each group, the share of the model's matching power that comes from each input (permutation importance). The last column is the model's AUC on that group: 1.00 separates true pairs from wrong ones perfectly, 0.50 is guessing.</p></div></div>
+    <section class="panel" style="margin-top:16px" aria-labelledby="mxTitle">
+      <header><h2 id="mxTitle">Importance matrix</h2></header>
+      <div class="sel-row" id="mxSel"></div>
+      <div class="matrix-wrap" id="matrix"></div>
+      <div class="scale" id="scale"></div>
     </section>
+    <div class="cols2 even">
+      <section class="panel" aria-labelledby="wTitle">
+        <header><h2 id="wTitle">Model weights</h2><span class="muted" style="font-size:13px">per standard deviation</span></header>
+        <p class="muted" style="font-size:13px;margin:10px 16px">Blue pushes towards “same transaction”, orange away from it.</p>
+        <ul class="weights" id="weights"></ul>
+      </section>
+      <section class="panel" aria-labelledby="cTitle">
+        <header><h2 id="cTitle">Held-back pairs at the 50 % threshold</h2></header>
+        <div class="body-pad" id="confusion"></div>
+      </section>
+    </div>
+  </section>
 
-    <section class="panel" aria-labelledby="brkTitle">
-      <header><h2 id="brkTitle">Breaks</h2><div class="filters" id="filters"></div></header>
-      <ul class="items" id="items"></ul>
-      <div class="dl">
-        <span class="hint" id="dlHint">The workbook has a summary, totals, every break side by side, matched pairs and both sheets with breaks colored.</span>
+  <!-- 06 Predict -->
+  <section class="step" id="step-predict" aria-labelledby="h-predict" hidden>
+    <div class="step-head"><div><h2 id="h-predict">Proposed pairs</h2><p id="predIntro">The model scores every combination of rows that are still unmatched and proposes the best one-to-one pairs. Accept or reject each; accepted pairs count as matched in the workbook, and your answers train the next model.</p></div></div>
+    <section class="panel" style="margin-top:16px" aria-labelledby="pTitle">
+      <header><h2 id="pTitle">Proposals</h2>
+        <div class="range"><label for="minScore">Show from</label><input type="range" id="minScore" min="50" max="99" value="60"><span id="minScoreV" class="mono">60 %</span></div>
+      </header>
+      <div class="dl" style="border-top:0;border-bottom:1px solid var(--line)">
+        <span class="hint" id="predSummary"></span>
         <span style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn" id="dlCsv" type="button">Breaks (.csv)</button>
-          <button class="btn primary" id="dlXlsx" type="button">Recon workbook (.xlsx)</button>
+          <button class="btn" id="acceptHigh" type="button">Accept all ≥ 90 %</button>
+          <button class="btn primary" id="retrainBtn" type="button">Retrain with my answers</button>
         </span>
       </div>
+      <div id="proposals"></div>
     </section>
-  </div>
+  </section>
 
-  <footer class="foot">Files are read in your browser and never uploaded. Opens .xlsx, .xlsm, .xlsb, .xls, .ods, .csv and .tsv. Both sides can be two tabs of one workbook or two separate files.</footer>
+  <div class="step-nav"><button class="btn" id="backBtn" type="button">‹ Back</button><button class="btn primary" id="nextBtn" type="button">Next ›</button></div>
+
+  <footer class="foot">Files are read in your browser and never uploaded; the model trains and runs here too. Opens .xlsx, .xlsm, .xlsb, .xls, .ods, .csv and .tsv.</footer>
 </div>
+<div class="tip" id="tip" hidden></div>
 
 <input type="file" id="fileA" hidden accept=".xlsx,.xlsm,.xlsb,.xls,.xltx,.ods,.fods,.csv,.tsv,.txt">
 <input type="file" id="fileB" hidden accept=".xlsx,.xlsm,.xlsb,.xls,.xltx,.ods,.fods,.csv,.tsv,.txt">
@@ -2034,42 +2201,473 @@ var Recon = (function () {
 if (typeof module !== 'undefined' && module.exports) module.exports = Recon;
 
 /**
- * Recon — sample data: an internal ledger vs. a custody statement for crypto
- * withdrawals and deposits, with planted breaks.
+ * Recon — match model.
+ *
+ * Learns to recognise "the same transaction on both sides" from the pairs that
+ * share an ID, using only signals that do NOT depend on the ID (amount, date,
+ * asset, description text). It can then propose pairs for rows that have no ID.
+ *
+ * Model: L2-regularised logistic regression on standardised features, trained
+ * by batch gradient descent with class weights. Small, fast, explainable.
+ * Pure JavaScript, no DOM. Needs SheetEngine (toNumber, toDate, display) and Recon.
+ */
+var ReconML = (function () {
+  'use strict';
+  var E = typeof SheetEngine !== 'undefined' ? SheetEngine : null;
+
+  var FEATURES = [
+    { id: 'amount_gap', label: 'Amount gap', help: 'Relative difference between the amounts (0 = identical)' },
+    { id: 'amount_exact', label: 'Exact amount', help: 'Amounts agree within the tolerance' },
+    { id: 'days_apart', label: 'Days apart', help: 'Days between booking and settlement (capped at 30)' },
+    { id: 'same_group', label: 'Same asset', help: 'Same asset or currency on both sides' },
+    { id: 'text_sim', label: 'Text similarity', help: 'How alike the descriptions and other text columns are' },
+    { id: 'shared_ref', label: 'Shared reference', help: 'A reference such as WD-1042 appears on both sides' },
+    { id: 'same_sign', label: 'Same direction', help: 'Both sides are incoming, or both outgoing' }
+  ];
+
+  function blank(v) { return v === null || v === undefined || (typeof v === 'string' && v.trim() === ''); }
+  function colIndex(headers, name) {
+    if (!name) return -1;
+    var k = String(name).trim().toLowerCase();
+    for (var i = 0; i < headers.length; i++) if (String(headers[i]).trim().toLowerCase() === k) return i;
+    return -1;
+  }
+
+  // ---------------------------------------------------------------------------
+  // context: which columns play which role
+  // ---------------------------------------------------------------------------
+  function context(A, B, cfg) {
+    var num = (cfg.compares || []).filter(function (c) { return c.type === 'number'; })[0] || (cfg.amount ? { a: cfg.amount.a, b: cfg.amount.b, flip: cfg.amount.flip, abs: cfg.amount.abs, tol: 0 } : null);
+    var dt = (cfg.compares || []).filter(function (c) { return c.type === 'date'; })[0];
+    var grp = cfg.group || null;
+    var ctx = {
+      amtA: num ? colIndex(A.headers, num.a) : -1, amtB: num ? colIndex(B.headers, num.b) : -1,
+      flip: !!(num && num.flip), abs: !!(num && num.abs), tol: num ? +num.tol || 0 : 0,
+      dateA: dt ? colIndex(A.headers, dt.a) : -1, dateB: dt ? colIndex(B.headers, dt.b) : -1,
+      grpA: grp ? colIndex(A.headers, grp.a) : -1, grpB: grp ? colIndex(B.headers, grp.b) : -1
+    };
+    // text columns: everything that is not an ID, amount, date or group column
+    var skipA = [ctx.amtA, ctx.dateA, ctx.grpA], skipB = [ctx.amtB, ctx.dateB, ctx.grpB];
+    (cfg.keys || []).forEach(function (k) { skipA.push(colIndex(A.headers, k.a)); skipB.push(colIndex(B.headers, k.b)); });
+    function textCols(side, skip) {
+      var out = [];
+      side.headers.forEach(function (h, c) {
+        if (skip.indexOf(c) > -1) return;
+        var vals = side.rows.slice(0, 300).map(function (r) { return r[c]; }).filter(function (v) { return !blank(v); });
+        if (!vals.length) return;
+        var texty = vals.filter(function (v) { return typeof v === 'string' && isNaN(E.toNumber(v)) && !E.toDate(v); }).length / vals.length;
+        if (texty >= 0.5) out.push(c);
+      });
+      return out;
+    }
+    ctx.textA = textCols(A, skipA);
+    ctx.textB = textCols(B, skipB);
+    ctx.available = {
+      amount_gap: ctx.amtA >= 0 && ctx.amtB >= 0, amount_exact: ctx.amtA >= 0 && ctx.amtB >= 0, same_sign: ctx.amtA >= 0 && ctx.amtB >= 0,
+      days_apart: ctx.dateA >= 0 && ctx.dateB >= 0, same_group: ctx.grpA >= 0 && ctx.grpB >= 0,
+      text_sim: ctx.textA.length > 0 && ctx.textB.length > 0, shared_ref: ctx.textA.length > 0 && ctx.textB.length > 0
+    };
+    ctx.cache = { a: new Map(), b: new Map() };
+    return ctx;
+  }
+
+  function rowInfo(ctx, side, rec) {
+    var cache = ctx.cache[side];
+    var hit = cache.get(rec);
+    if (hit) return hit;
+    var r = rec.r;
+    var ia = side === 'a';
+    var n = E.toNumber(r[ia ? ctx.amtA : ctx.amtB]);
+    if (!ia && ctx.flip && !isNaN(n)) n = -n;
+    if (ctx.abs && !isNaN(n)) n = Math.abs(n);
+    var d = E.toDate(r[ia ? ctx.dateA : ctx.dateB]);
+    var g = ctx[ia ? 'grpA' : 'grpB'] >= 0 ? E.display(r[ctx[ia ? 'grpA' : 'grpB']]).trim().toUpperCase() : '';
+    var text = ctx[ia ? 'textA' : 'textB'].map(function (c) { return E.display(r[c]); }).join(' ').toLowerCase()
+      .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+    var grams = {};
+    var t = ' ' + text.replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+    for (var i = 0; i < t.length - 2; i++) grams[t.substr(i, 3)] = true;
+    var refs = {};
+    (text.match(/[a-z0-9][a-z0-9\-\/_.]{2,}[a-z0-9]/g) || []).forEach(function (tok) { if (/\d/.test(tok) && tok.length >= 4) refs[tok] = true; });
+    hit = { n: n, day: d ? Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000 : NaN, g: g, grams: grams, gramCount: Object.keys(grams).length, refs: refs };
+    cache.set(rec, hit);
+    return hit;
+  }
+
+  function features(ctx, ra, rb) {
+    var x = rowInfo(ctx, 'a', ra), y = rowInfo(ctx, 'b', rb);
+    var f = new Array(FEATURES.length).fill(0);
+    if (ctx.available.amount_gap && !isNaN(x.n) && !isNaN(y.n)) {
+      var den = Math.max(Math.abs(x.n), Math.abs(y.n), 1e-9);
+      f[0] = Math.min(1, Math.abs(x.n - y.n) / den);
+      f[1] = Math.abs(x.n - y.n) <= ctx.tol + 1e-9 ? 1 : 0;
+      f[6] = (x.n >= 0) === (y.n >= 0) ? 1 : 0;
+    } else { f[0] = 1; }
+    if (ctx.available.days_apart && !isNaN(x.day) && !isNaN(y.day)) f[2] = Math.min(30, Math.abs(y.day - x.day)) / 30; else f[2] = 1;
+    if (ctx.available.same_group) f[3] = x.g && x.g === y.g ? 1 : 0;
+    if (ctx.available.text_sim && x.gramCount && y.gramCount) {
+      var inter = 0;
+      for (var gk in x.grams) if (y.grams[gk]) inter++;
+      f[4] = inter / (x.gramCount + y.gramCount - inter);
+      for (var rk in x.refs) if (y.refs[rk]) { f[5] = 1; break; }
+    }
+    return f;
+  }
+
+  // ---------------------------------------------------------------------------
+  // training data from a reconciliation result
+  // ---------------------------------------------------------------------------
+  function rngFrom(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+  /**
+   * Positives: pairs matched by ID (clean matches and value breaks alike: both are the same transaction).
+   * Negatives: for each positive, the closest wrong candidates (hard) plus random ones.
+   * feedback: [{ a: rec, b: rec, label: 1|0 }] from the Predict step.
+   */
+  function trainingSet(ctx, out, feedback, opts) {
+    opts = opts || {};
+    var rand = rngFrom(opts.seed || 7);
+    var pos = out.results.filter(function (r) { return (r.status === 'matched' || r.status === 'mismatch') && r.via === 'key'; });
+    var bPool = [];
+    out.results.forEach(function (r) { if (r.b) bPool.push(r.b); });
+    var samples = [];
+    pos.forEach(function (p, i) {
+      samples.push({ a: p.a, b: p.b, y: 1, unit: i });
+      var xa = rowInfo(ctx, 'a', p.a);
+      var others = bPool.filter(function (b) { return b !== p.b; });
+      var hard = others.map(function (b) {
+        var y = rowInfo(ctx, 'b', b);
+        var gap = !isNaN(xa.n) && !isNaN(y.n) ? Math.abs(xa.n - y.n) / Math.max(Math.abs(xa.n), Math.abs(y.n), 1e-9) : 1;
+        var days = !isNaN(xa.day) && !isNaN(y.day) ? Math.abs(xa.day - y.day) / 30 : 1;
+        return { b: b, d: gap + days + (xa.g && xa.g === y.g ? 0 : 0.5) };
+      }).sort(function (u, v) { return u.d - v.d; }).slice(0, 4).map(function (o) { return o.b; });
+      var chosen = hard.slice();
+      for (var k = 0; k < 4 && others.length; k++) {
+        var c = others[Math.floor(rand() * others.length)];
+        if (chosen.indexOf(c) < 0) chosen.push(c);
+      }
+      chosen.forEach(function (b) { samples.push({ a: p.a, b: b, y: 0, unit: i }); });
+    });
+    (feedback || []).forEach(function (f, j) { samples.push({ a: f.a, b: f.b, y: f.label ? 1 : 0, unit: 'fb' + j, feedback: true }); });
+    samples.forEach(function (s) {
+      s.x = features(ctx, s.a, s.b);
+      s.group = rowInfo(ctx, 'a', s.a).g || 'All';
+    });
+    // Augmentation: pairs that share an ID are usually near-perfect, but the rows
+    // left without an ID are the messy ones (fee deducted, settled late, reference
+    // missing). Add one varied copy of each real pair so the model learns that a
+    // true match can differ a little, instead of learning "exact amount = match".
+    if (opts.augment !== false) {
+      var extra = [];
+      samples.forEach(function (s) {
+        if (!s.y || s.feedback) return;
+        var x = s.x.slice();
+        var kind = rand();
+        if (kind < 0.5 && ctx.available.amount_gap) { x[0] = Math.min(1, x[0] + 0.0005 + rand() * 0.015); x[1] = 0; }
+        if ((kind >= 0.35 || !ctx.available.amount_gap) && ctx.available.days_apart) x[2] = Math.min(1, x[2] + (1 + Math.floor(rand() * 4)) / 30);
+        if (ctx.available.shared_ref && rand() < 0.4) { x[5] = 0; x[4] = x[4] * (0.5 + rand() * 0.4); }
+        extra.push({ a: s.a, b: s.b, y: 1, unit: s.unit, x: x, group: s.group, augmented: true });
+      });
+      samples = samples.concat(extra);
+    }
+    return { samples: samples, positives: pos.length };
+  }
+
+  // ---------------------------------------------------------------------------
+  // logistic regression
+  // ---------------------------------------------------------------------------
+  function sigmoid(z) { return z >= 0 ? 1 / (1 + Math.exp(-z)) : Math.exp(z) / (1 + Math.exp(z)); }
+
+  function fit(X, y, active, opts) {
+    var d = X[0].length, n = X.length;
+    var mean = new Array(d).fill(0), std = new Array(d).fill(1);
+    for (var j = 0; j < d; j++) {
+      var m = 0; for (var i = 0; i < n; i++) m += X[i][j]; m /= n;
+      var v = 0; for (i = 0; i < n; i++) v += (X[i][j] - m) * (X[i][j] - m); v /= n;
+      mean[j] = m; std[j] = Math.sqrt(v) || 1;
+    }
+    var Z = X.map(function (r) { return r.map(function (v, j) { return active[j] ? (v - mean[j]) / std[j] : 0; }); });
+    var npos = y.reduce(function (s, v) { return s + v; }, 0), nneg = n - npos;
+    var wPos = npos ? n / (2 * npos) : 1, wNeg = nneg ? n / (2 * nneg) : 1;
+    var w = new Array(d).fill(0), b = 0, lr = opts.lr || 0.5, lam = opts.l2 == null ? 0.01 : opts.l2;
+    for (var it = 0; it < (opts.iterations || 600); it++) {
+      var gw = new Array(d).fill(0), gb = 0;
+      for (i = 0; i < n; i++) {
+        var z = b; for (j = 0; j < d; j++) z += w[j] * Z[i][j];
+        var err = (sigmoid(z) - y[i]) * (y[i] ? wPos : wNeg);
+        for (j = 0; j < d; j++) gw[j] += err * Z[i][j];
+        gb += err;
+      }
+      for (j = 0; j < d; j++) w[j] -= lr * (gw[j] / n + lam * w[j]) * (active[j] ? 1 : 0);
+      b -= lr * gb / n;
+    }
+    return { w: w, b: b, mean: mean, std: std, active: active.slice() };
+  }
+
+  function score(model, x) {
+    var z = model.b;
+    for (var j = 0; j < x.length; j++) if (model.active[j]) z += model.w[j] * (x[j] - model.mean[j]) / model.std[j];
+    return sigmoid(z);
+  }
+
+  /** Per-feature contribution to the log-odds for one pair, for explanations. */
+  function contributions(model, x) {
+    return x.map(function (v, j) { return model.active[j] ? model.w[j] * (v - model.mean[j]) / model.std[j] : 0; });
+  }
+
+  // ---------------------------------------------------------------------------
+  // evaluation
+  // ---------------------------------------------------------------------------
+  function auc(scores, labels) {
+    var pairs = scores.map(function (s, i) { return [s, labels[i]]; }).sort(function (p, q) { return p[0] - q[0]; });
+    var npos = 0, nneg = 0, rankSum = 0, i = 0;
+    while (i < pairs.length) {
+      var j = i; while (j + 1 < pairs.length && pairs[j + 1][0] === pairs[i][0]) j++;
+      var avgRank = (i + j) / 2 + 1;
+      for (var k = i; k <= j; k++) if (pairs[k][1]) { rankSum += avgRank; npos++; } else nneg++;
+      i = j + 1;
+    }
+    if (!npos || !nneg) return NaN;
+    return (rankSum - npos * (npos + 1) / 2) / (npos * nneg);
+  }
+
+  function confusion(scores, labels, t) {
+    var c = { tp: 0, fp: 0, tn: 0, fn: 0 };
+    scores.forEach(function (s, i) {
+      var p = s >= t;
+      if (p && labels[i]) c.tp++; else if (p) c.fp++; else if (labels[i]) c.fn++; else c.tn++;
+    });
+    c.precision = c.tp + c.fp ? c.tp / (c.tp + c.fp) : NaN;
+    c.recall = c.tp + c.fn ? c.tp / (c.tp + c.fn) : NaN;
+    c.f1 = c.precision + c.recall ? 2 * c.precision * c.recall / (c.precision + c.recall) : NaN;
+    c.accuracy = (c.tp + c.tn) / Math.max(1, scores.length);
+    return c;
+  }
+
+  /** Permutation importance: AUC lost when one feature is shuffled, as a share of the total loss. */
+  function importance(model, samples, rand) {
+    var labels = samples.map(function (s) { return s.y; });
+    var base = auc(samples.map(function (s) { return score(model, s.x); }), labels);
+    var drops = FEATURES.map(function (f, j) {
+      if (!model.active[j]) return 0;
+      var total = 0, reps = 5;
+      for (var rep = 0; rep < reps; rep++) {
+        var col = samples.map(function (s) { return s.x[j]; });
+        for (var i = col.length - 1; i > 0; i--) { var k = Math.floor(rand() * (i + 1)); var t = col[i]; col[i] = col[k]; col[k] = t; }
+        var sc = samples.map(function (s, i2) { var x = s.x.slice(); x[j] = col[i2]; return score(model, x); });
+        var a = auc(sc, labels);
+        total += isNaN(a) ? 0 : Math.max(0, base - a);
+      }
+      return total / reps;
+    });
+    var sum = drops.reduce(function (s, v) { return s + v; }, 0);
+    return { auc: base, share: drops.map(function (v) { return sum > 0 ? v / sum : 0; }), raw: drops };
+  }
+
+  /**
+   * Train and evaluate. Split by transaction (a positive and its negatives stay
+   * together) so the test score reflects unseen transactions.
+   */
+  function train(ctx, set, opts) {
+    opts = opts || {};
+    var rand = rngFrom(opts.seed || 11);
+    var active = FEATURES.map(function (f) { return ctx.available[f.id] && (!opts.features || opts.features.indexOf(f.id) > -1); });
+    var units = {};
+    set.samples.forEach(function (s) { units[s.unit] = true; });
+    var keys = Object.keys(units);
+    for (var i = keys.length - 1; i > 0; i--) { var k = Math.floor(rand() * (i + 1)); var t = keys[i]; keys[i] = keys[k]; keys[k] = t; }
+    var testShare = opts.testShare == null ? 0.25 : opts.testShare;
+    var testUnits = {};
+    keys.slice(0, Math.round(keys.length * testShare)).forEach(function (u) { testUnits[u] = true; });
+    var trainS = set.samples.filter(function (s) { return !testUnits[s.unit]; });
+    // test on real pairs and on varied copies alike: both are what the model will meet
+    var testS = set.samples.filter(function (s) { return testUnits[s.unit]; });
+    if (trainS.filter(function (s) { return s.y; }).length < 5) return { error: 'Training needs at least 5 pairs that share an ID. Match on an ID column in step 02, or load files where most rows carry one.' };
+    if (!active.some(Boolean)) return { error: 'No inputs to learn from. Compare at least an amount or a date column in step 02.' };
+
+    var model = fit(trainS.map(function (s) { return s.x; }), trainS.map(function (s) { return s.y; }), active, opts);
+    var threshold = opts.threshold || 0.5;
+    function evalOn(S) {
+      var sc = S.map(function (s) { return score(model, s.x); }), lb = S.map(function (s) { return s.y; });
+      var c = confusion(sc, lb, threshold);
+      c.auc = auc(sc, lb); c.n = S.length; c.positives = lb.filter(Boolean).length;
+      return { metrics: c, scores: sc, labels: lb };
+    }
+    var tr = evalOn(trainS), te = evalOn(testS.length ? testS : trainS);
+
+    // importance matrix: overall + per group (asset/currency) with enough pairs
+    var evalSet = set.samples;
+    var rows = [{ group: 'All transactions', samples: evalSet }];
+    var byGroup = {};
+    evalSet.forEach(function (s) { if (s.group && s.group !== 'All') (byGroup[s.group] = byGroup[s.group] || []).push(s); });
+    Object.keys(byGroup).sort().forEach(function (g) {
+      var S = byGroup[g];
+      if (S.filter(function (s) { return s.y; }).length >= 4 && S.some(function (s) { return !s.y; })) rows.push({ group: g, samples: S });
+    });
+    var irand = rngFrom(99);
+    var matrix = rows.map(function (r) {
+      var imp = importance(model, r.samples, irand);
+      return { group: r.group, auc: imp.auc, share: imp.share, n: r.samples.filter(function (s) { return s.y; }).length };
+    });
+
+    return {
+      model: { w: model.w, b: model.b, mean: model.mean, std: model.std, active: model.active, features: FEATURES.map(function (f) { return f.id; }), threshold: threshold, trainedAt: new Date().toISOString() },
+      train: tr.metrics, test: te.metrics, testScores: te.scores, testLabels: te.labels,
+      matrix: matrix, counts: { pairs: set.positives, samples: set.samples.length, augmented: set.samples.filter(function (s) { return s.augmented; }).length, trainUnits: keys.length - Object.keys(testUnits).length, testUnits: Object.keys(testUnits).length, feedback: set.samples.filter(function (s) { return s.feedback; }).length }
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // predict: propose pairs for the rows left over after reconciliation
+  // ---------------------------------------------------------------------------
+  function predict(model, ctx, rowsA, rowsB, opts) {
+    opts = opts || {};
+    var minScore = opts.minScore == null ? 0.5 : opts.minScore;
+    var cands = [];
+    rowsA.forEach(function (ra) {
+      var xa = rowInfo(ctx, 'a', ra);
+      rowsB.forEach(function (rb) {
+        // cheap pre-filter on large inputs: skip pairs more than 10 days apart when both dates are known
+        if (rowsA.length * rowsB.length > 40000) {
+          var yb = rowInfo(ctx, 'b', rb);
+          if (!isNaN(xa.day) && !isNaN(yb.day) && Math.abs(xa.day - yb.day) > 10) return;
+        }
+        var x = features(ctx, ra, rb);
+        var s = score(model, x);
+        if (s >= minScore) cands.push({ a: ra, b: rb, score: s, x: x });
+      });
+    });
+    cands.sort(function (p, q) { return q.score - p.score; });
+    var usedA = new Set(), usedB = new Set(), out = [];
+    cands.forEach(function (c) {
+      if (usedA.has(c.a) || usedB.has(c.b)) return;
+      usedA.add(c.a); usedB.add(c.b);
+      c.why = explain(model, c.x);
+      out.push(c);
+    });
+    return out;
+  }
+
+  function pct(v) { var p = v * 100; return (p >= 1 ? Math.round(p * 10) / 10 : Number(p.toPrecision(2))) + ' %'; }
+
+  /** Up to three plain-language reasons, strongest first. */
+  function explain(model, x) {
+    var con = contributions(model, x);
+    var reasons = [];
+    FEATURES.forEach(function (f, j) {
+      if (!model.active[j]) return;
+      var v = x[j], text;
+      if (f.id === 'amount_gap') text = v === 0 ? 'identical amount' : 'amounts differ by ' + pct(v);
+      else if (f.id === 'amount_exact') text = v ? 'amount within tolerance' : 'amount outside tolerance';
+      else if (f.id === 'days_apart') { var d = Math.round(v * 30); text = d === 0 ? 'same day' : d + ' day' + (d === 1 ? '' : 's') + ' apart'; }
+      else if (f.id === 'same_group') text = v ? 'same asset' : 'different asset';
+      else if (f.id === 'text_sim') text = 'descriptions ' + Math.round(v * 100) + ' % alike';
+      else if (f.id === 'shared_ref') text = v ? 'shared reference in the text' : 'no shared reference';
+      else if (f.id === 'same_sign') text = v ? 'same direction' : 'opposite direction';
+      reasons.push({ text: text, effect: con[j] });
+    });
+    return reasons.sort(function (p, q) { return Math.abs(q.effect) - Math.abs(p.effect); }).slice(0, 3);
+  }
+
+  return {
+    FEATURES: FEATURES, context: context, features: features, trainingSet: trainingSet,
+    train: train, score: score, predict: predict, explain: explain, auc: auc, confusion: confusion
+  };
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = ReconML;
+
+/**
+ * Recon — sample data: an internal crypto ledger against a custody statement.
+ *
+ * About 160 transactions over a month. Most carry the same transaction hash on
+ * both sides; some statement rows arrive without a hash (manual or omnibus
+ * bookings), so only their description, amount, date and asset can tie them to
+ * the ledger. That is what the match model learns to do.
+ *
+ * Planted problems are listed in `truth` so tests can check them.
  */
 var ReconSample = (function () {
   'use strict';
+
+  function rng(seed) {
+    var s = seed >>> 0;
+    return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  }
+
   function build(now) {
     now = now || new Date();
-    var d = function (off) { return new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); };
-    var h = function (n) { return '0x' + (n * 2654435761 >>> 0).toString(16).padStart(8, '0') + 'a4f9c2' + String(n).padStart(4, '0'); };
+    var rand = rng(20261130);
+    var day = function (off) { return new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); };
+    var pick = function (arr) { return arr[Math.floor(rand() * arr.length)]; };
+    var hash = function (n) {
+      var h = '';
+      for (var i = 0; i < 16; i++) h += '0123456789abcdef'.charAt(Math.floor(rand() * 16));
+      return '0x' + h + String(n).padStart(4, '0');
+    };
+    var round = function (x, dp) { var f = Math.pow(10, dp); return Math.round(x * f) / f; };
 
-    var ledger = [['Tx hash', 'Asset', 'Amount', 'Booked date', 'Wallet', 'Note']];
-    var statement = [['Transaction ID', 'Coin', 'Quantity', 'Settled at', 'Fee']];
-    var tx = [
-      [1, 'BTC', 0.52, -14], [2, 'ETH', 12.4, -13], [3, 'USDC', 25000, -13], [4, 'BTC', -0.15, -12], [5, 'ETH', 3.1, -11],
-      [6, 'USDC', -1200, -10], [7, 'BTC', 1.002, -9], [8, 'ETH', -0.75, -8], [9, 'USDC', 8800, -7], [10, 'BTC', 0.0375, -6],
-      [11, 'ETH', 5.25, -5], [12, 'USDC', 15000, -4], [13, 'BTC', -0.3, -3], [14, 'ETH', 2.2, -2], [15, 'USDC', 4100, -1]
+    var COUNTER = ['Kraken', 'Coinbase Prime', 'Bitstamp', 'Client 4471', 'Client 1820', 'Client 9034', 'Treasury', 'Market maker'];
+    var ASSETS = [
+      { a: 'BTC', min: 0.01, max: 2.5, dp: 6, fee: 0.0002 },
+      { a: 'ETH', min: 0.2, max: 40, dp: 4, fee: 0.002 },
+      { a: 'USDC', min: 500, max: 60000, dp: 2, fee: 2.5 }
     ];
-    tx.forEach(function (t) {
-      var wallet = t[1] === 'BTC' ? 'Cold 1' : t[1] === 'ETH' ? 'Hot 2' : 'Hot 3';
-      ledger.push([h(t[0]), t[1], t[2], d(t[3]), wallet, '']);
-      statement.push([h(t[0]).toUpperCase().replace(/^0X/, ''), t[1], t[2], d(t[3] + (t[0] % 4 === 0 ? 1 : 0)), t[1] === 'USDC' ? 2 : 0.0001]);
+
+    var ledger = [['Tx hash', 'Asset', 'Amount', 'Booked date', 'Counterparty', 'Reference']];
+    var statement = [['Transaction ID', 'Coin', 'Quantity', 'Settled at', 'Fee', 'Description']];
+    var truth = { noIdPairs: [], feeNet: [], planted: {} };
+
+    var N = 160;
+    var txs = [];
+    for (var i = 0; i < N; i++) {
+      var as = ASSETS[i % 3];
+      var out = rand() < 0.45;                      // withdrawal (negative) or deposit
+      var amt = round(as.min + rand() * (as.max - as.min), as.dp) * (out ? -1 : 1);
+      var off = -30 + Math.floor(i * 29 / N);
+      var ref = (out ? 'WD-' : 'DP-') + (1000 + i);
+      var cp = pick(COUNTER);
+      txs.push({ i: i, as: as, amt: amt, off: off, ref: ref, cp: cp, hash: hash(i), out: out });
+    }
+
+    txs.forEach(function (t) {
+      ledger.push([t.hash, t.as.a, t.amt, day(t.off), t.cp, t.ref]);
+      var lag = rand() < 0.75 ? 0 : 1;
+      var qty = t.amt;
+      var fee = t.out ? t.as.fee : 0;
+      var desc = (t.out ? 'Withdrawal to ' : 'Deposit from ') + t.cp + (rand() < 0.85 ? ' ' + t.ref : '');
+      var id = t.hash.toUpperCase().replace(/^0X/, '');
+      // ~12 % of statement rows come without a hash
+      var noId = rand() < 0.12;
+      if (noId) {
+        id = '';
+        // some of these also settle later or net of a fee, so exact value matching misses them
+        if (rand() < 0.6) lag = 2 + Math.floor(rand() * 2);
+        if (t.out && rand() < 0.5) { qty = round(t.amt + t.as.fee, t.as.dp); truth.feeNet.push(t.i); }
+      }
+      statement.push([id, t.as.a, qty, day(t.off + lag), fee, desc]);
+      if (noId) truth.noIdPairs.push({ a: t.i + 2, b: statement.length });   // spreadsheet row numbers
     });
 
-    // planted breaks
-    statement[3][2] = 24990;                         // USDC amount differs by -10
-    statement[5][3] = d(-11 + 3);                    // ETH settled 3 days later (tolerance 1)
-    statement[8][1] = 'WETH';                        // asset differs
-    statement.splice(10, 1);                         // tx 10 missing on the statement
-    statement.push([h(99), 'ETH', 0.9, d(-2), 0.0001]);   // on the statement, never booked
-    ledger.push([h(12), 'USDC', 15000, d(-4), 'Hot 3', 'booked twice']);   // duplicate booking
-    statement.push(['', 'BTC', 0.25, d(-1), 0.0001]);     // custody row without ID ...
-    ledger.push(['', 'BTC', 0.25, d(-1), 'Cold 1', 'manual entry']);       // ... matches a ledger row without ID
+    // planted breaks on rows that keep their hash
+    function withId(from) { for (var k = from; k < statement.length; k++) if (statement[k][0]) return k; return -1; }
+    var r1 = withId(12); statement[r1][2] = round(statement[r1][2] - (statement[r1][1] === 'USDC' ? 10 : statement[r1][1] === 'ETH' ? 0.1 : 0.001), 6);
+    var r2 = withId(30); statement[r2][3] = new Date(statement[r2][3].getTime() + 4 * 86400000);
+    var r3 = withId(50); statement[r3][1] = statement[r3][1] === 'ETH' ? 'WETH' : statement[r3][1] === 'USDC' ? 'USDT' : 'WBTC';
+    var r4 = withId(70); var missingTx = statement[r4][0]; statement.splice(r4, 1);
+    truth.planted = { amountRow: r1 + 1, lateRow: r2 + 1, assetRow: r3 + 1, missingInB: missingTx };
+    // shift recorded no-ID pair rows after the splice
+    truth.noIdPairs.forEach(function (p) { if (p.b > r4 + 1) p.b--; });
+
+    // unbooked on the statement, and a double booking in the ledger
+    statement.push([hash(900).toUpperCase().replace(/^0X/, ''), 'ETH', 0.9, day(-2), 0, 'Deposit from Client 1820']);
+    var dup = ledger[60].slice(); ledger.push(dup);
+    truth.planted.duplicateHash = dup[0];
 
     return {
       a: { name: 'Internal ledger', rows: ledger },
-      b: { name: 'Custody statement', rows: statement }
+      b: { name: 'Custody statement', rows: statement },
+      truth: truth
     };
   }
   return { build: build };
@@ -2087,7 +2685,7 @@ var ReconExport = (function () {
 
   var LABEL = {
     mismatch: 'Break', missing_in_b: 'Missing in B', missing_in_a: 'Missing in A',
-    matched_no_key: 'Matched without ID', matched: 'Matched', duplicate: 'Duplicate'
+    matched_no_key: 'Matched without ID', matched_ml: 'Matched by model', matched: 'Matched', duplicate: 'Duplicate'
   };
 
   function v(x) { return x === undefined || x === null ? '' : x; }
@@ -2099,6 +2697,7 @@ var ReconExport = (function () {
     if (res.status === 'missing_in_b') return res.a && res.a.duplicate ? 'Booked twice in A; this copy has no counterpart in B' : 'In A, not found in B';
     if (res.status === 'missing_in_a') return res.b && res.b.duplicate ? 'Appears twice in B; this copy has no counterpart in A' : 'In B, not found in A';
     if (res.status === 'matched_no_key') return 'No matching ID; paired on values';
+    if (res.status === 'matched_ml') return 'No matching ID; paired by the match model (' + Math.round((res.score || 0) * 100) + ' %) and confirmed by you' + (res.diffs && res.diffs.length ? '. Differences: ' + res.diffs.map(function (d) { return d.field + ' ' + d.note; }).join('; ') : '');
     if (res.status === 'duplicate') return 'Same ID appears more than once on this side';
     return '';
   }
@@ -2121,13 +2720,14 @@ var ReconExport = (function () {
       ['Run at', meta.ranAt || new Date()],
       ['', ''],
       ['Rows in A', st.rowsA], ['Rows in B', st.rowsB],
-      ['Matched', st.matched], ['Matched without ID', st.matchedNoKey], ['Breaks', st.mismatch],
+      ['Matched', st.matched], ['Matched without ID', st.matchedNoKey], ['Matched by model (confirmed)', st.matchedMl || 0], ['Breaks', st.mismatch],
       ['Missing in B', st.missingInB], ['Missing in A', st.missingInA],
       ['Duplicates in A', st.duplicatesA], ['Duplicates in B', st.duplicatesB]
     ];
+    if (meta.modelInfo) sum.push(['', ''], ['Match model', meta.modelInfo]);
     var sumStyles = { '0,0': 'head', '0,1': 'head' };
-    [11, 12, 13].forEach(function (r) { if (sum[r][1]) sumStyles[r + ',1'] = 'err'; });
-    [14, 15].forEach(function (r) { if (sum[r][1]) sumStyles[r + ',1'] = 'warn'; });
+    [12, 13, 14].forEach(function (r) { if (sum[r][1]) sumStyles[r + ',1'] = 'err'; });
+    [15, 16].forEach(function (r) { if (sum[r][1]) sumStyles[r + ',1'] = 'warn'; });
     sheets.push({ name: 'Summary', rows: sum, styles: sumStyles, widths: [22, 70] });
 
     // Totals
@@ -2161,7 +2761,7 @@ var ReconExport = (function () {
       });
       var r = exc.length;
       exc.push(row);
-      eStyles[r + ',0'] = res.status === 'matched_no_key' || res.status === 'duplicate' ? 'warn' : 'err';
+      eStyles[r + ',0'] = res.status === 'matched_no_key' || res.status === 'matched_ml' || res.status === 'duplicate' ? 'warn' : 'err';
       if (res.status === 'mismatch') {
         res.diffs.forEach(function (d) {
           var k = compCols.findIndex(function (c) { return (c.a === c.b ? c.a : c.a + ' / ' + c.b) === d.field; });
@@ -2176,8 +2776,8 @@ var ReconExport = (function () {
     var mat = [['A row', 'B row', 'Key', 'How']];
     var mStyles = {};
     head(mat, mStyles, 0, 4);
-    out.results.filter(function (r) { return r.status === 'matched' || r.status === 'matched_no_key'; }).forEach(function (res) {
-      mat.push([res.a.row, res.b.row, cell(kA >= 0 ? res.a.r[kA] : ''), res.via === 'key' ? 'ID' : 'Values']);
+    out.results.filter(function (r) { return r.status === 'matched' || r.status === 'matched_no_key' || r.status === 'matched_ml'; }).forEach(function (res) {
+      mat.push([res.a.row, res.b.row, cell(kA >= 0 ? res.a.r[kA] : ''), res.via === 'key' ? 'ID' : res.via === 'model' ? 'Model ' + Math.round(res.score * 100) + ' %' : 'Values']);
     });
     sheets.push({ name: 'Matched', rows: mat, styles: mStyles, freezeRow: 1, widths: [7, 7, 30, 8] });
 
@@ -2200,7 +2800,7 @@ var ReconExport = (function () {
         if (res.status === 'missing_in_b' || res.status === 'missing_in_a') mark(rec, S.headers.map(function (h, c) { return c; }), 'err');
         else if (res.status === 'mismatch') {
           res.diffs.forEach(function (d) { mark(rec, [which === 'a' ? d.colA : d.colB], 'err'); });
-        } else if (res.status === 'matched_no_key') mark(rec, [kA >= 0 && which === 'a' ? kA : kB], 'warn');
+        } else if (res.status === 'matched_no_key' || res.status === 'matched_ml') mark(rec, [kA >= 0 && which === 'a' ? kA : kB], 'warn');
       });
       out.duplicates.forEach(function (res) { mark(all(res), [which === 'a' ? kA : kB], 'warn'); });
       return { name: S.name, rows: rows, styles: styles, freezeRow: 1, widths: S.headers.map(function (h) { return Math.max(10, String(h).length + 4); }) };
@@ -2237,7 +2837,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = ReconExpor
   var EXCEL = ['xlsx', 'xlsm', 'xlsb', 'xls', 'xltx', 'xltm', 'xlt', 'ods', 'fods'], TEXT = ['csv', 'tsv', 'txt'];
 
   // side: { file, format, sheets: [{name, rows, headerRow, textInput}], idx, sample }
-  var state = { a: null, b: null, cfg: null, out: null, filter: 'breaks', shown: PAGE, problem: '', note: '' };
+  var state = { a: null, b: null, cfg: null, out: null, filter: 'breaks', shown: PAGE, problem: '', note: '', step: 'ingest',
+    trained: null, model: null, accepted: [], feedback: [], decisions: {}, proposals: null, minScore: 0.6, featOn: null };
+  var STEPS = [['ingest', 'Ingest'], ['configure', 'Configure'], ['reconcile', 'Reconcile'], ['train', 'Train'], ['analyze', 'Analyze'], ['predict', 'Predict']];
+  var MODEL_KEY = 'recon.model.v1';
   var downloads;
 
   function el(tag, attrs, kids) {
@@ -2285,6 +2888,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = ReconExpor
     state.a = { file: 'Sample', format: 'sample', sample: true, label: s.a.name, sheets: [{ name: s.a.name, rows: s.a.rows, headerRow: 0 }], idx: 0 };
     state.b = { file: 'Sample', format: 'sample', sample: true, label: s.b.name, sheets: [{ name: s.b.name, rows: s.b.rows, headerRow: 0 }], idx: 0 };
     state.note = '';
+    resetPairs();
     remap(true);
   }
 
@@ -2328,6 +2932,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = ReconExpor
       } else if (state[other].sample) {
         state.note = 'Side ' + which.toUpperCase() + ' loaded. Now open the file for side ' + other.toUpperCase() + '; until then it still shows sample data.';
       }
+      resetPairs();
       remap(false);
     }).catch(function (e) {
       state.problem = 'Could not read "' + file.name + '": ' + (e && e.message || e) + '.';
@@ -2355,6 +2960,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = ReconExpor
     var A = sideData(state.a), B = sideData(state.b);
     state.A = A; state.B = B;
     state.out = Recon.reconcile(A, B, state.cfg);
+    applyAccepted();
+    state.proposals = null;
     if (!state.a.sample && !state.b.sample) store('recon.map.' + signature(), state.cfg);
     render();
   }
@@ -2362,18 +2969,60 @@ if (typeof module !== 'undefined' && module.exports) module.exports = ReconExpor
   // ---------------------------------------------------------------------------
   // rendering
   // ---------------------------------------------------------------------------
-  function render() { renderBanner(); renderSources(); renderSetup(); renderResults(); }
+  function render() {
+    renderSteps(); renderBanner(); renderSources(); renderSetup(); renderResults();
+    if (state.step === 'train') renderTrain();
+    if (state.step === 'analyze') renderAnalyze();
+    if (state.step === 'predict') renderPredict();
+  }
+
+  // ---------------------------------------------------------------------------
+  // steps
+  // ---------------------------------------------------------------------------
+  function stepEnabled(id) {
+    if (id === 'analyze') return !!state.trained;
+    if (id === 'predict') return !!state.model;
+    return true;
+  }
+  function go(id) {
+    if (!stepEnabled(id)) return;
+    state.step = id;
+    try { history.replaceState(null, '', '#' + id); } catch (e) { /* ignore */ }
+    render();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+  function renderSteps() {
+    var ol = $('steps'); ol.innerHTML = '';
+    STEPS.forEach(function (st, i) {
+      ol.appendChild(el('li', {}, [el('button', { type: 'button', 'aria-current': state.step === st[0] ? 'step' : false, disabled: stepEnabled(st[0]) ? false : true,
+        title: stepEnabled(st[0]) ? '' : (st[0] === 'analyze' ? 'Train a model first' : 'Train a model first (step 04)'),
+        onclick: function () { go(st[0]); } }, [el('span', { class: 'n', text: '0' + (i + 1) }), st[1]])]));
+    });
+    STEPS.forEach(function (st) { $('step-' + st[0]).hidden = state.step !== st[0]; });
+    var idx = STEPS.findIndex(function (x) { return x[0] === state.step; });
+    var back = $('backBtn'), next = $('nextBtn');
+    back.hidden = idx === 0;
+    back.textContent = idx > 0 ? '‹ ' + STEPS[idx - 1][1] : '';
+    var nxt = STEPS[idx + 1];
+    next.hidden = !nxt;
+    if (nxt) {
+      next.textContent = 'Next: ' + nxt[1] + ' ›';
+      next.disabled = !stepEnabled(nxt[0]);
+      next.title = next.disabled ? 'Train a model first' : '';
+    }
+  }
 
   function renderBanner(text) {
     var b = $('banner');
     b.innerHTML = '';
+    b.hidden = !text && !state.problem && state.step !== 'ingest';
     if (text) { b.className = 'note'; b.textContent = text; return; }
     if (state.problem) { b.className = 'note problem'; b.textContent = state.problem; return; }
     if (state.note) { b.className = 'note sample'; b.textContent = state.note; return; }
     if (state.a.sample && state.b.sample) {
       b.className = 'note sample';
       b.appendChild(el('b', { text: 'Sample data: ' }));
-      b.appendChild(document.createTextNode('an internal crypto ledger against a custody statement, with a short amount, a late settlement, a wrong asset, a missing and an unbooked transaction, a double booking and a row without an ID. Open your own files for side A and B, or one workbook that has both sheets.'));
+      b.appendChild(document.createTextNode('a month of crypto transactions, internal ledger against custody statement. Some statement rows came without a transaction hash, and there are planted breaks: a short amount, a late settlement, a wrong asset, a missing and an unbooked transaction and a double booking. Open your own files for side A and B, or one workbook that has both sheets.'));
       return;
     }
     b.className = 'note';
@@ -2473,6 +3122,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = ReconExpor
     ['missing_in_a', 'Missing in A', function (r) { return r.status === 'missing_in_a'; }],
     ['duplicate', 'Duplicates', function (r) { return r.status === 'duplicate'; }],
     ['matched_no_key', 'Paired without ID', function (r) { return r.status === 'matched_no_key'; }],
+    ['matched_ml', 'Matched by model', function (r) { return r.status === 'matched_ml'; }],
     ['matched', 'Matched', function (r) { return r.status === 'matched'; }]
   ];
 
@@ -2494,7 +3144,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = ReconExpor
     pb.hidden = true;
     var st = out.stats;
     var tiles = $('tiles'); tiles.innerHTML = '';
-    [['matched', st.matched + st.matchedNoKey, 'matched', 'ok'],
+    [['matched', st.matched + st.matchedNoKey + (st.matchedMl || 0), 'matched' + (st.matchedMl ? ' (' + st.matchedMl + ' by model)' : ''), 'ok'],
      ['mismatch', st.mismatch, 'value breaks', st.mismatch ? 'err' : 'ok'],
      ['missing_in_b', st.missingInB, 'in A, missing in B', st.missingInB ? 'err' : 'ok'],
      ['missing_in_a', st.missingInA, 'in B, missing in A', st.missingInA ? 'err' : 'ok'],
@@ -2552,7 +3202,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = ReconExpor
   }
 
   function item(res) {
-    var cls = res.status === 'matched' ? 'ok' : res.status === 'matched_no_key' || res.status === 'duplicate' ? 'warn' : '';
+    var cls = res.status === 'matched' ? 'ok' : res.status === 'matched_no_key' || res.status === 'matched_ml' || res.status === 'duplicate' ? 'warn' : '';
     var li = el('li', { class: 'item ' + cls });
     var key = keyText(res);
     li.appendChild(el('div', { class: 'line1' }, [
@@ -2581,6 +3231,308 @@ if (typeof module !== 'undefined' && module.exports) module.exports = ReconExpor
       li.appendChild(el('div', { class: 'cmp' }, [t]));
     }
     return li;
+  }
+
+
+  // ---------------------------------------------------------------------------
+  // match model: pairs the user accepted / rejected
+  // ---------------------------------------------------------------------------
+  function resetPairs() { state.accepted = []; state.feedback = []; state.decisions = {}; state.proposals = null; state.trained = null; mxRows = null; mxCols = null; }
+
+  function applyAccepted() {
+    var out = state.out;
+    if (!out || (out.problems && out.problems.length) || !state.accepted.length) { if (out && out.stats) out.stats.matchedMl = 0; return; }
+    var n = 0;
+    state.accepted.forEach(function (p) {
+      var ia = out.results.findIndex(function (r) { return r.status === 'missing_in_b' && r.a.row === p.aRow; });
+      var ib = out.results.findIndex(function (r) { return r.status === 'missing_in_a' && r.b.row === p.bRow; });
+      if (ia < 0 || ib < 0) return;
+      var ra = out.results[ia].a, rb = out.results[ib].b;
+      var diffs = [];
+      state.cfg.compares.forEach(function (c) {
+        var ca = state.A.headers.indexOf(c.a), cb = state.B.headers.indexOf(c.b);
+        if (ca < 0 || cb < 0) return;
+        var d = Recon.compareField(c, ra.r[ca], rb.r[cb]);
+        if (d) { d.field = c.a === c.b ? c.a : c.a + ' / ' + c.b; d.colA = ca; d.colB = cb; diffs.push(d); }
+      });
+      var res = { status: 'matched_ml', a: ra, b: rb, diffs: diffs, via: 'model', score: p.score };
+      out.results.splice(Math.max(ia, ib), 1);
+      out.results.splice(Math.min(ia, ib), 1, res);
+      n++;
+    });
+    out.stats.matchedMl = n;
+    out.stats.missingInB -= n; out.stats.missingInA -= n;
+  }
+
+  function mlContext() { return ReconML.context(state.A, state.B, state.cfg); }
+
+  function recByRow(side, row) {
+    var res = state.out.results.filter(function (r) { return r[side] && r[side].row === row; })[0];
+    return res ? res[side] : null;
+  }
+
+  function loadStoredModel() {
+    var m = store(MODEL_KEY);
+    if (m && m.model && m.model.w) { state.model = m.model; state.modelInfo = m.info; }
+  }
+
+  function modelInfoText() {
+    if (!state.modelInfo) return '';
+    var i = state.modelInfo;
+    return 'Logistic regression on ' + i.inputs + ' inputs, trained on ' + i.pairs + ' ID-matched pairs' + (i.feedback ? ' and ' + i.feedback + ' of your answers' : '') + '; test AUC ' + fmt2(i.auc) + ', precision ' + pctTxt(i.precision) + ', recall ' + pctTxt(i.recall) + ' (' + new Date(i.at).toLocaleDateString() + ')';
+  }
+  function fmt2(v) { return isNaN(v) ? '–' : v.toFixed(2); }
+  function pctTxt(v) { return isNaN(v) ? '–' : Math.round(v * 100) + ' %'; }
+
+  function feedbackRecs() {
+    return state.feedback.map(function (f) { return { a: recByRow('a', f.aRow), b: recByRow('b', f.bRow), label: f.label }; })
+      .filter(function (f) { return f.a && f.b; });
+  }
+
+  function doTrain() {
+    var st = $('trainStatus');
+    if (state.out.problems && state.out.problems.length) { st.hidden = false; st.className = 'status bad'; st.textContent = 'Fix the matching setup in step 02 first.'; return; }
+    var ctx = mlContext();
+    var set = ReconML.trainingSet(ctx, state.out, feedbackRecs(), { augment: $('augment').checked });
+    var feats = ReconML.FEATURES.filter(function (f) { return state.featOn ? state.featOn[f.id] !== false : true; }).map(function (f) { return f.id; });
+    var t0 = performance.now();
+    var res = ReconML.train(ctx, set, { features: feats, testShare: +$('testShare').value });
+    if (res.error) { st.hidden = false; st.className = 'status bad'; st.textContent = res.error; return; }
+    var ms = Math.round(performance.now() - t0);
+    state.trained = res;
+    state.model = res.model;
+    state.modelInfo = { pairs: res.counts.pairs, feedback: res.counts.feedback, auc: res.test.auc, precision: res.test.precision, recall: res.test.recall,
+      inputs: res.model.active.filter(Boolean).length, at: res.model.trainedAt };
+    store(MODEL_KEY, { model: state.model, info: state.modelInfo });
+    state.proposals = null;
+    st.hidden = false; st.className = 'status ok';
+    st.textContent = 'Trained in ' + ms + ' ms on ' + res.counts.samples.toLocaleString() + ' examples. The model is saved in this browser, so next month’s files can use it in step 06.';
+    render();
+  }
+
+  function renderTrain() {
+    var ctx = mlContext();
+    var nPairs = state.out.results ? state.out.results.filter(function (r) { return r.via === 'key' && (r.status === 'matched' || r.status === 'mismatch'); }).length : 0;
+    var left = state.out.results ? state.out.results.filter(function (r) { return r.status === 'missing_in_b' || r.status === 'missing_in_a'; }).length : 0;
+    $('trainIntro').textContent = nPairs
+      ? 'The model learns what a true pair looks like from the ' + nPairs.toLocaleString() + ' pairs matched by ID in step 03, using only amount, date, asset and text, never the ID. Then it can recognise pairs among the ' + left.toLocaleString() + ' rows that are still unmatched, where no ID links them.'
+      : 'Training needs pairs that share an ID. Choose an ID column under “Match rows on” in step 02.';
+    var list = $('featList'); list.innerHTML = '';
+    if (!state.featOn) { state.featOn = {}; ReconML.FEATURES.forEach(function (f) { state.featOn[f.id] = true; }); }
+    ReconML.FEATURES.forEach(function (f) {
+      var av = ctx.available[f.id];
+      var cb = el('input', { type: 'checkbox', id: 'f-' + f.id, disabled: av ? false : true });
+      cb.checked = av && state.featOn[f.id] !== false;
+      cb.addEventListener('change', function () { state.featOn[f.id] = this.checked; });
+      list.appendChild(el('label', { class: 'feat' + (av ? '' : ' na'), for: 'f-' + f.id }, [cb, el('span', { text: f.label }), el('small', { text: av ? f.help : 'Not available: ' + (f.id === 'same_group' ? 'no asset/currency column chosen' : f.id === 'days_apart' ? 'no date column compared' : f.id.indexOf('text') === 0 || f.id === 'shared_ref' ? 'no text columns besides the ID' : 'no amount column compared') })]));
+    });
+    $('trainBtn').disabled = !nPairs;
+    var k = $('kpis'); k.innerHTML = '';
+    var d = $('dist'); d.innerHTML = ''; $('distLegend').innerHTML = ''; $('distNote').textContent = '';
+    var tr = state.trained;
+    if (!tr) {
+      k.appendChild(el('div', { class: 'kpi', style: 'grid-column:1/-1' }, [el('span', { text: state.model ? 'A model from an earlier session is loaded: ' + modelInfoText() + '. Train again to fit it to these files.' : 'No model yet. Pick the inputs and press Train model.' })]));
+      d.appendChild(el('p', { class: 'placeholder', text: 'The chart appears after training.' }));
+      return;
+    }
+    [[fmt2(tr.test.auc), 'AUC on held-back pairs'], [pctTxt(tr.test.precision), 'precision (proposals that are right)'], [pctTxt(tr.test.recall), 'recall (true pairs found)'], [tr.counts.pairs.toLocaleString(), 'ID-matched pairs learned from']].forEach(function (x) {
+      k.appendChild(el('div', { class: 'kpi' }, [el('b', { text: x[0] }), el('span', { text: x[1] })]));
+    });
+    $('distNote').textContent = tr.testScores.length.toLocaleString() + ' examples';
+    d.appendChild(histogram(tr.testScores, tr.testLabels));
+    var lg = $('distLegend');
+    lg.appendChild(el('span', {}, [el('i', { style: 'background:var(--s1)' }), 'True pairs']));
+    lg.appendChild(el('span', {}, [el('i', { style: 'background:var(--s2)' }), 'Wrong pairs']));
+    lg.appendChild(el('span', { class: 'muted', text: 'Good separation: blue piles up on the right, orange on the left.' }));
+  }
+
+  // Histogram of model scores: two series, 10 bins, grouped bars.
+  function histogram(scores, labels) {
+    var bins = 10, W = 640, H = 220, padL = 40, padB = 34, padT = 10, padR = 10;
+    var pos = new Array(bins).fill(0), neg = new Array(bins).fill(0);
+    scores.forEach(function (s, i) { var b = Math.min(bins - 1, Math.floor(s * bins)); if (labels[i]) pos[b]++; else neg[b]++; });
+    var max = Math.max(1, Math.max.apply(null, pos.concat(neg)));
+    var nice = Math.pow(10, Math.floor(Math.log10(max)));
+    var top = Math.ceil(max / nice) * nice;
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'chart'); svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Histogram of model scores for true and wrong pairs');
+    function add(tag, at, text) { var e = document.createElementNS(ns, tag); for (var k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; svg.appendChild(e); return e; }
+    var pw = W - padL - padR, ph = H - padT - padB;
+    for (var g = 0; g <= 4; g++) {
+      var v = top * g / 4, y = padT + ph - ph * g / 4;
+      add('line', { x1: padL, x2: W - padR, y1: y, y2: y, class: 'grid' });
+      add('text', { x: padL - 6, y: y + 4, 'text-anchor': 'end' }, String(Math.round(v)));
+    }
+    var bw = pw / bins, gap = 2, barW = (bw - 8) / 2;
+    for (var b = 0; b < bins; b++) {
+      [[pos[b], 'var(--s1)', 'True pairs'], [neg[b], 'var(--s2)', 'Wrong pairs']].forEach(function (s, j) {
+        var h = ph * s[0] / top, x = padL + b * bw + 4 + j * (barW + gap / 2);
+        if (s[0] > 0) {
+          var r = add('path', { d: roundTop(x, padT + ph - h, barW - gap / 2, h, 4), fill: s[1] });
+          r.addEventListener('mousemove', function (e) { tip(e, s[2] + ': ' + s[0] + ' with score ' + (b * 10) + '–' + (b * 10 + 10) + ' %'); });
+          r.addEventListener('mouseleave', hideTip);
+        }
+      });
+      add('text', { x: padL + b * bw + bw / 2, y: H - padB + 16, 'text-anchor': 'middle' }, (b * 10) + '–' + (b * 10 + 10));
+    }
+    add('line', { x1: padL, x2: W - padR, y1: padT + ph, y2: padT + ph, class: 'axis' });
+    add('text', { x: padL + pw / 2, y: H - 4, 'text-anchor': 'middle' }, 'Model score (%)');
+    return svg;
+  }
+  function roundTop(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h);
+    return 'M' + x + ',' + (y + h) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + 'V' + (y + h) + 'Z';
+  }
+  function tip(e, text) { var t = $('tip'); t.hidden = false; t.textContent = text; t.style.left = (e.clientX + 12) + 'px'; t.style.top = (e.clientY + 12) + 'px'; }
+  function hideTip() { $('tip').hidden = true; }
+
+  var mxRows = null, mxCols = null;
+  function renderAnalyze() {
+    var tr = state.trained;
+    if (!tr) return;
+    var F = ReconML.FEATURES;
+    var activeIdx = F.map(function (f, j) { return j; }).filter(function (j) { return tr.model.active[j]; });
+    if (!mxRows) mxRows = {};
+    if (!mxCols) mxCols = {};
+    // pickers (like "Select responses / Select inputs")
+    var sel = $('mxSel'); sel.innerHTML = '';
+    function picker(label, items, map) {
+      var on = items.filter(function (it) { return map[it.key] !== false; }).length;
+      var menu = el('div', { class: 'menu' });
+      items.forEach(function (it) {
+        var cb = el('input', { type: 'checkbox' }); cb.checked = map[it.key] !== false;
+        cb.addEventListener('change', function () { map[it.key] = this.checked; renderAnalyze(); });
+        menu.appendChild(el('label', {}, [cb, it.label]));
+      });
+      return el('details', { class: 'pick' }, [el('summary', { text: label + ' · ' + on }), menu]);
+    }
+    sel.appendChild(picker('Groups (rows)', tr.matrix.map(function (m) { return { key: m.group, label: m.group }; }), mxRows));
+    sel.appendChild(picker('Inputs (columns)', activeIdx.map(function (j) { return { key: F[j].id, label: F[j].label }; }), mxCols));
+
+    var rows = tr.matrix.filter(function (m) { return mxRows[m.group] !== false; });
+    var cols = activeIdx.filter(function (j) { return mxCols[F[j].id] !== false; });
+    var t = el('table', { class: 'matrix' });
+    var hr = el('tr', {}, [el('th', { text: '' })]);
+    cols.forEach(function (j) { hr.appendChild(el('th', { text: F[j].label, title: F[j].help })); });
+    hr.appendChild(el('th', { text: 'AUC' }));
+    t.appendChild(el('thead', {}, [hr]));
+    var tb = el('tbody');
+    rows.forEach(function (m) {
+      var r = el('tr', {}, [el('th', { text: m.group + (m.group === 'All transactions' ? '' : ''), title: m.n + ' true pairs' })]);
+      cols.forEach(function (j) {
+        var v = m.share[j], step = Math.min(6, Math.floor(v * 7));
+        var c = el('td', { class: 'cell', text: Math.round(v * 100) + ' %', style: 'background:var(--seq-' + step + ');color:' + (step >= 4 ? 'var(--seq-ink-hi)' : 'var(--seq-ink-lo)') });
+        c.addEventListener('mousemove', function (e) { tip(e, m.group + ' · ' + F[j].label + ': ' + (Math.round(v * 1000) / 10) + ' % of the model’s matching power'); });
+        c.addEventListener('mouseleave', hideTip);
+        r.appendChild(c);
+      });
+      r.appendChild(el('td', { class: 'q', text: fmt2(m.auc), title: m.n + ' true pairs in this group' }));
+      tb.appendChild(r);
+    });
+    t.appendChild(tb);
+    var mw = $('matrix'); mw.innerHTML = ''; mw.appendChild(t);
+    var sc = $('scale'); sc.innerHTML = '';
+    var bar = el('span', { class: 'bar' });
+    for (var i = 0; i <= 6; i++) bar.appendChild(el('span', { style: 'background:var(--seq-' + i + ')' }));
+    sc.appendChild(el('span', { text: '0 %' })); sc.appendChild(bar); sc.appendChild(el('span', { text: '100 %' }));
+    sc.appendChild(el('span', { text: '· Each row adds up to 100 %. Inputs at 0 % add nothing the others don’t already tell the model.' }));
+
+    // weights
+    var ul = $('weights'); ul.innerHTML = '';
+    var maxW = Math.max.apply(null, activeIdx.map(function (j) { return Math.abs(tr.model.w[j]); }).concat([1e-9]));
+    activeIdx.forEach(function (j) {
+      var w = tr.model.w[j], frac = Math.abs(w) / maxW * 50;
+      var bar = el('i', { class: w < 0 ? 'neg' : '', style: w >= 0 ? 'left:50%;width:' + frac + '%' : 'right:50%;width:' + frac + '%' });
+      ul.appendChild(el('li', {}, [el('span', { text: F[j].label }), el('span', { class: 'track' }, [bar]), el('span', { class: 'v', text: (w >= 0 ? '+' : '') + w.toFixed(2) })]));
+    });
+
+    // confusion
+    var c = tr.test, box = $('confusion'); box.innerHTML = '';
+    var ct = el('table', { class: 'conf' }, [
+      el('tr', {}, [el('th', { text: '' }), el('th', { text: 'Model says pair' }), el('th', { text: 'Model says no' })]),
+      el('tr', {}, [el('th', { text: 'True pair' }), el('td', { text: c.tp }), el('td', { text: c.fn })]),
+      el('tr', {}, [el('th', { text: 'Wrong pair' }), el('td', { text: c.fp }), el('td', { text: c.tn })])
+    ]);
+    box.appendChild(el('div', { style: 'overflow-x:auto' }, [ct]));
+    box.appendChild(el('p', { class: 'muted', style: 'font-size:13px;margin:0', text: 'Precision ' + pctTxt(c.precision) + ' · recall ' + pctTxt(c.recall) + ' · F1 ' + fmt2(c.f1) + '. In step 06 every proposal still needs your OK, so a wrong proposal costs one click, not a wrong booking.' }));
+  }
+
+  function computeProposals() {
+    var out = state.out;
+    var leftA = out.results.filter(function (r) { return r.status === 'missing_in_b'; }).map(function (r) { return r.a; });
+    var leftB = out.results.filter(function (r) { return r.status === 'missing_in_a'; }).map(function (r) { return r.b; });
+    state.proposals = ReconML.predict(state.model, mlContext(), leftA, leftB, { minScore: 0.5 });
+    state.proposalsBase = { a: leftA.length, b: leftB.length };
+  }
+
+  function renderPredict() {
+    var box = $('proposals'); box.innerHTML = '';
+    if (!state.model) { box.appendChild(el('p', { class: 'placeholder', text: 'Train a model in step 04 first.' })); return; }
+    if (state.out.problems && state.out.problems.length) { box.appendChild(el('p', { class: 'placeholder', text: 'Fix the matching setup in step 02 first.' })); return; }
+    if (!state.proposals) computeProposals();
+    $('predIntro').textContent = 'Model: ' + modelInfoText() + '. It scored every combination of the ' + state.proposalsBase.a + ' unmatched rows in A and ' + state.proposalsBase.b + ' in B and proposes the best one-to-one pairs. Accepted pairs count as matched in the workbook; your answers train the next model.';
+    var shown = state.proposals.filter(function (p) { return p.score >= state.minScore; });
+    var acc = state.accepted.length, rej = state.feedback.filter(function (f) { return !f.label; }).length;
+    $('predSummary').textContent = shown.length + ' proposal' + (shown.length === 1 ? '' : 's') + ' at ' + Math.round(state.minScore * 100) + ' % or more · ' + acc + ' accepted · ' + rej + ' rejected';
+    $('retrainBtn').disabled = !state.feedback.length;
+    if (!shown.length) { box.appendChild(el('p', { class: 'placeholder', text: state.proposals.length ? 'No proposals at this level. Lower “Show from” to see weaker ones.' : 'Nothing left to pair: every unmatched row was checked and none looks like a counterpart.' })); return; }
+    var ctx = mlContext();
+    shown.forEach(function (p) {
+      var key = p.a.row + '|' + p.b.row, dec = state.decisions[key];
+      var row = el('div', { class: 'prop' + (dec === 1 ? ' accepted' : dec === 0 ? ' rejected' : '') });
+      var acts = dec == null
+        ? el('span', { class: 'acts' }, [
+            el('button', { type: 'button', class: 'btn small', text: 'Reject', onclick: function () { decide(p, 0); } }),
+            el('button', { type: 'button', class: 'btn small primary', text: 'Accept', onclick: function () { decide(p, 1); } })])
+        : el('span', { class: 'acts' }, [el('span', { class: 'state', text: dec ? 'Accepted' : 'Rejected' }), el('button', { type: 'button', class: 'icon-btn', text: 'Undo', onclick: function () { undo(p); } })]);
+      row.appendChild(el('div', { class: 'line1' }, [
+        el('span', { class: 'score', text: Math.round(p.score * 100) + ' %' }),
+        el('span', { class: 'meter' }, [el('i', { style: 'width:' + Math.round(p.score * 100) + '%' })]),
+        el('span', { class: 'rows muted', style: 'font-size:13px', text: 'A row ' + p.a.row + ' · B row ' + p.b.row }),
+        acts
+      ]));
+      var t = el('table');
+      t.appendChild(el('tr', {}, [el('th', { text: '' }), el('th', { text: 'A' }), el('th', { text: 'B' })]));
+      var shownCols = state.cfg.compares.slice();
+      shownCols.forEach(function (c) {
+        var ia = state.A.headers.indexOf(c.a), ib = state.B.headers.indexOf(c.b);
+        t.appendChild(el('tr', {}, [el('th', { text: c.a === c.b ? c.a : c.a + ' / ' + c.b }), el('td', { class: 'a', text: ia >= 0 ? E.display(p.a.r[ia]) : '' }), el('td', { class: 'b', text: ib >= 0 ? E.display(p.b.r[ib]) : '' })]));
+      });
+      if (ctx.textA.length || ctx.textB.length) {
+        t.appendChild(el('tr', {}, [el('th', { text: 'Text' }),
+          el('td', { class: 'a', text: ctx.textA.map(function (c) { return E.display(p.a.r[c]); }).filter(Boolean).join(' · ') }),
+          el('td', { class: 'b', text: ctx.textB.map(function (c) { return E.display(p.b.r[c]); }).filter(Boolean).join(' · ') })]));
+      }
+      row.appendChild(el('div', { class: 'cmp' }, [t]));
+      row.appendChild(el('div', { class: 'reasons' }, p.why.map(function (w) { return el('span', { class: w.effect >= 0 ? 'pos' : 'neg', text: w.text }); })));
+      box.appendChild(row);
+    });
+  }
+
+  function decide(p, label) {
+    var key = p.a.row + '|' + p.b.row;
+    state.decisions[key] = label;
+    state.feedback.push({ aRow: p.a.row, bRow: p.b.row, label: label });
+    if (label) state.accepted.push({ aRow: p.a.row, bRow: p.b.row, score: p.score });
+    var keepProps = state.proposals;
+    var A = state.A, B = state.B;
+    state.out = Recon.reconcile(A, B, state.cfg);
+    applyAccepted();
+    state.proposals = keepProps;           // keep the list stable while the user works through it
+    render();
+  }
+  function undo(p) {
+    var key = p.a.row + '|' + p.b.row;
+    delete state.decisions[key];
+    state.feedback = state.feedback.filter(function (f) { return !(f.aRow === p.a.row && f.bRow === p.b.row); });
+    state.accepted = state.accepted.filter(function (f) { return !(f.aRow === p.a.row && f.bRow === p.b.row); });
+    var keep = state.proposals;
+    state.out = Recon.reconcile(state.A, state.B, state.cfg);
+    applyAccepted();
+    state.proposals = keep;
+    render();
   }
 
   // ---------------------------------------------------------------------------
@@ -2618,7 +3570,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = ReconExpor
     return 'recon-' + n(state.a) + '-vs-' + n(state.b);
   }
   $('dlXlsx').addEventListener('click', function () {
-    save(baseName() + '.xlsx', ReconExport.build(state.A, state.B, state.cfg, state.out, { ranAt: new Date() }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    save(baseName() + '.xlsx', ReconExport.build(state.A, state.B, state.cfg, state.out, { ranAt: new Date(), modelInfo: state.accepted.length ? modelInfoText() : '' }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   });
   $('dlCsv').addEventListener('click', function () {
     save(baseName() + '-breaks.csv', ReconExport.breaksCsv(state.A, state.B, state.cfg, state.out), 'text/csv;charset=utf-8');
@@ -2653,7 +3605,27 @@ if (typeof module !== 'undefined' && module.exports) module.exports = ReconExpor
     openInto(e.clientX < window.innerWidth / 2 ? 'a' : 'b', files[0]);
   });
 
+  $('trainBtn').addEventListener('click', doTrain);
+  $('retrainBtn').addEventListener('click', function () { go('train'); doTrain(); });
+  $('backBtn').addEventListener('click', function () { var i = STEPS.findIndex(function (x) { return x[0] === state.step; }); if (i > 0) go(STEPS[i - 1][0]); });
+  $('nextBtn').addEventListener('click', function () { var i = STEPS.findIndex(function (x) { return x[0] === state.step; }); if (i < STEPS.length - 1) go(STEPS[i + 1][0]); });
+  $('minScore').addEventListener('input', function () { state.minScore = +this.value / 100; $('minScoreV').textContent = this.value + ' %'; renderPredict(); });
+  $('acceptHigh').addEventListener('click', function () {
+    if (!state.proposals) return;
+    state.proposals.filter(function (p) { return p.score >= 0.9 && state.decisions[p.a.row + '|' + p.b.row] == null; }).forEach(function (p) {
+      state.decisions[p.a.row + '|' + p.b.row] = 1;
+      state.feedback.push({ aRow: p.a.row, bRow: p.b.row, label: 1 });
+      state.accepted.push({ aRow: p.a.row, bRow: p.b.row, score: p.score });
+    });
+    var keep = state.proposals;
+    state.out = Recon.reconcile(state.A, state.B, state.cfg); applyAccepted(); state.proposals = keep;
+    render();
+  });
+
+  loadStoredModel();
+  (function () { var h = (location.hash || '').slice(1); if (h && STEPS.some(function (x) { return x[0] === h; })) state.step = h; })();
   loadSample();
+  if (!stepEnabled(state.step)) go('ingest');
   if (window.claude && typeof window.claude.use === 'function') getDownloads(); else downloads = 'local';
 })();
 

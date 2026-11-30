@@ -6,7 +6,10 @@
   var EXCEL = ['xlsx', 'xlsm', 'xlsb', 'xls', 'xltx', 'xltm', 'xlt', 'ods', 'fods'], TEXT = ['csv', 'tsv', 'txt'];
 
   // side: { file, format, sheets: [{name, rows, headerRow, textInput}], idx, sample }
-  var state = { a: null, b: null, cfg: null, out: null, filter: 'breaks', shown: PAGE, problem: '', note: '' };
+  var state = { a: null, b: null, cfg: null, out: null, filter: 'breaks', shown: PAGE, problem: '', note: '', step: 'ingest',
+    trained: null, model: null, accepted: [], feedback: [], decisions: {}, proposals: null, minScore: 0.6, featOn: null };
+  var STEPS = [['ingest', 'Ingest'], ['configure', 'Configure'], ['reconcile', 'Reconcile'], ['train', 'Train'], ['analyze', 'Analyze'], ['predict', 'Predict']];
+  var MODEL_KEY = 'recon.model.v1';
   var downloads;
 
   function el(tag, attrs, kids) {
@@ -54,6 +57,7 @@
     state.a = { file: 'Sample', format: 'sample', sample: true, label: s.a.name, sheets: [{ name: s.a.name, rows: s.a.rows, headerRow: 0 }], idx: 0 };
     state.b = { file: 'Sample', format: 'sample', sample: true, label: s.b.name, sheets: [{ name: s.b.name, rows: s.b.rows, headerRow: 0 }], idx: 0 };
     state.note = '';
+    resetPairs();
     remap(true);
   }
 
@@ -97,6 +101,7 @@
       } else if (state[other].sample) {
         state.note = 'Side ' + which.toUpperCase() + ' loaded. Now open the file for side ' + other.toUpperCase() + '; until then it still shows sample data.';
       }
+      resetPairs();
       remap(false);
     }).catch(function (e) {
       state.problem = 'Could not read "' + file.name + '": ' + (e && e.message || e) + '.';
@@ -124,6 +129,8 @@
     var A = sideData(state.a), B = sideData(state.b);
     state.A = A; state.B = B;
     state.out = Recon.reconcile(A, B, state.cfg);
+    applyAccepted();
+    state.proposals = null;
     if (!state.a.sample && !state.b.sample) store('recon.map.' + signature(), state.cfg);
     render();
   }
@@ -131,18 +138,60 @@
   // ---------------------------------------------------------------------------
   // rendering
   // ---------------------------------------------------------------------------
-  function render() { renderBanner(); renderSources(); renderSetup(); renderResults(); }
+  function render() {
+    renderSteps(); renderBanner(); renderSources(); renderSetup(); renderResults();
+    if (state.step === 'train') renderTrain();
+    if (state.step === 'analyze') renderAnalyze();
+    if (state.step === 'predict') renderPredict();
+  }
+
+  // ---------------------------------------------------------------------------
+  // steps
+  // ---------------------------------------------------------------------------
+  function stepEnabled(id) {
+    if (id === 'analyze') return !!state.trained;
+    if (id === 'predict') return !!state.model;
+    return true;
+  }
+  function go(id) {
+    if (!stepEnabled(id)) return;
+    state.step = id;
+    try { history.replaceState(null, '', '#' + id); } catch (e) { /* ignore */ }
+    render();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+  function renderSteps() {
+    var ol = $('steps'); ol.innerHTML = '';
+    STEPS.forEach(function (st, i) {
+      ol.appendChild(el('li', {}, [el('button', { type: 'button', 'aria-current': state.step === st[0] ? 'step' : false, disabled: stepEnabled(st[0]) ? false : true,
+        title: stepEnabled(st[0]) ? '' : (st[0] === 'analyze' ? 'Train a model first' : 'Train a model first (step 04)'),
+        onclick: function () { go(st[0]); } }, [el('span', { class: 'n', text: '0' + (i + 1) }), st[1]])]));
+    });
+    STEPS.forEach(function (st) { $('step-' + st[0]).hidden = state.step !== st[0]; });
+    var idx = STEPS.findIndex(function (x) { return x[0] === state.step; });
+    var back = $('backBtn'), next = $('nextBtn');
+    back.hidden = idx === 0;
+    back.textContent = idx > 0 ? '‹ ' + STEPS[idx - 1][1] : '';
+    var nxt = STEPS[idx + 1];
+    next.hidden = !nxt;
+    if (nxt) {
+      next.textContent = 'Next: ' + nxt[1] + ' ›';
+      next.disabled = !stepEnabled(nxt[0]);
+      next.title = next.disabled ? 'Train a model first' : '';
+    }
+  }
 
   function renderBanner(text) {
     var b = $('banner');
     b.innerHTML = '';
+    b.hidden = !text && !state.problem && state.step !== 'ingest';
     if (text) { b.className = 'note'; b.textContent = text; return; }
     if (state.problem) { b.className = 'note problem'; b.textContent = state.problem; return; }
     if (state.note) { b.className = 'note sample'; b.textContent = state.note; return; }
     if (state.a.sample && state.b.sample) {
       b.className = 'note sample';
       b.appendChild(el('b', { text: 'Sample data: ' }));
-      b.appendChild(document.createTextNode('an internal crypto ledger against a custody statement, with a short amount, a late settlement, a wrong asset, a missing and an unbooked transaction, a double booking and a row without an ID. Open your own files for side A and B, or one workbook that has both sheets.'));
+      b.appendChild(document.createTextNode('a month of crypto transactions, internal ledger against custody statement. Some statement rows came without a transaction hash, and there are planted breaks: a short amount, a late settlement, a wrong asset, a missing and an unbooked transaction and a double booking. Open your own files for side A and B, or one workbook that has both sheets.'));
       return;
     }
     b.className = 'note';
@@ -242,6 +291,7 @@
     ['missing_in_a', 'Missing in A', function (r) { return r.status === 'missing_in_a'; }],
     ['duplicate', 'Duplicates', function (r) { return r.status === 'duplicate'; }],
     ['matched_no_key', 'Paired without ID', function (r) { return r.status === 'matched_no_key'; }],
+    ['matched_ml', 'Matched by model', function (r) { return r.status === 'matched_ml'; }],
     ['matched', 'Matched', function (r) { return r.status === 'matched'; }]
   ];
 
@@ -263,7 +313,7 @@
     pb.hidden = true;
     var st = out.stats;
     var tiles = $('tiles'); tiles.innerHTML = '';
-    [['matched', st.matched + st.matchedNoKey, 'matched', 'ok'],
+    [['matched', st.matched + st.matchedNoKey + (st.matchedMl || 0), 'matched' + (st.matchedMl ? ' (' + st.matchedMl + ' by model)' : ''), 'ok'],
      ['mismatch', st.mismatch, 'value breaks', st.mismatch ? 'err' : 'ok'],
      ['missing_in_b', st.missingInB, 'in A, missing in B', st.missingInB ? 'err' : 'ok'],
      ['missing_in_a', st.missingInA, 'in B, missing in A', st.missingInA ? 'err' : 'ok'],
@@ -321,7 +371,7 @@
   }
 
   function item(res) {
-    var cls = res.status === 'matched' ? 'ok' : res.status === 'matched_no_key' || res.status === 'duplicate' ? 'warn' : '';
+    var cls = res.status === 'matched' ? 'ok' : res.status === 'matched_no_key' || res.status === 'matched_ml' || res.status === 'duplicate' ? 'warn' : '';
     var li = el('li', { class: 'item ' + cls });
     var key = keyText(res);
     li.appendChild(el('div', { class: 'line1' }, [
@@ -350,6 +400,308 @@
       li.appendChild(el('div', { class: 'cmp' }, [t]));
     }
     return li;
+  }
+
+
+  // ---------------------------------------------------------------------------
+  // match model: pairs the user accepted / rejected
+  // ---------------------------------------------------------------------------
+  function resetPairs() { state.accepted = []; state.feedback = []; state.decisions = {}; state.proposals = null; state.trained = null; mxRows = null; mxCols = null; }
+
+  function applyAccepted() {
+    var out = state.out;
+    if (!out || (out.problems && out.problems.length) || !state.accepted.length) { if (out && out.stats) out.stats.matchedMl = 0; return; }
+    var n = 0;
+    state.accepted.forEach(function (p) {
+      var ia = out.results.findIndex(function (r) { return r.status === 'missing_in_b' && r.a.row === p.aRow; });
+      var ib = out.results.findIndex(function (r) { return r.status === 'missing_in_a' && r.b.row === p.bRow; });
+      if (ia < 0 || ib < 0) return;
+      var ra = out.results[ia].a, rb = out.results[ib].b;
+      var diffs = [];
+      state.cfg.compares.forEach(function (c) {
+        var ca = state.A.headers.indexOf(c.a), cb = state.B.headers.indexOf(c.b);
+        if (ca < 0 || cb < 0) return;
+        var d = Recon.compareField(c, ra.r[ca], rb.r[cb]);
+        if (d) { d.field = c.a === c.b ? c.a : c.a + ' / ' + c.b; d.colA = ca; d.colB = cb; diffs.push(d); }
+      });
+      var res = { status: 'matched_ml', a: ra, b: rb, diffs: diffs, via: 'model', score: p.score };
+      out.results.splice(Math.max(ia, ib), 1);
+      out.results.splice(Math.min(ia, ib), 1, res);
+      n++;
+    });
+    out.stats.matchedMl = n;
+    out.stats.missingInB -= n; out.stats.missingInA -= n;
+  }
+
+  function mlContext() { return ReconML.context(state.A, state.B, state.cfg); }
+
+  function recByRow(side, row) {
+    var res = state.out.results.filter(function (r) { return r[side] && r[side].row === row; })[0];
+    return res ? res[side] : null;
+  }
+
+  function loadStoredModel() {
+    var m = store(MODEL_KEY);
+    if (m && m.model && m.model.w) { state.model = m.model; state.modelInfo = m.info; }
+  }
+
+  function modelInfoText() {
+    if (!state.modelInfo) return '';
+    var i = state.modelInfo;
+    return 'Logistic regression on ' + i.inputs + ' inputs, trained on ' + i.pairs + ' ID-matched pairs' + (i.feedback ? ' and ' + i.feedback + ' of your answers' : '') + '; test AUC ' + fmt2(i.auc) + ', precision ' + pctTxt(i.precision) + ', recall ' + pctTxt(i.recall) + ' (' + new Date(i.at).toLocaleDateString() + ')';
+  }
+  function fmt2(v) { return isNaN(v) ? '–' : v.toFixed(2); }
+  function pctTxt(v) { return isNaN(v) ? '–' : Math.round(v * 100) + ' %'; }
+
+  function feedbackRecs() {
+    return state.feedback.map(function (f) { return { a: recByRow('a', f.aRow), b: recByRow('b', f.bRow), label: f.label }; })
+      .filter(function (f) { return f.a && f.b; });
+  }
+
+  function doTrain() {
+    var st = $('trainStatus');
+    if (state.out.problems && state.out.problems.length) { st.hidden = false; st.className = 'status bad'; st.textContent = 'Fix the matching setup in step 02 first.'; return; }
+    var ctx = mlContext();
+    var set = ReconML.trainingSet(ctx, state.out, feedbackRecs(), { augment: $('augment').checked });
+    var feats = ReconML.FEATURES.filter(function (f) { return state.featOn ? state.featOn[f.id] !== false : true; }).map(function (f) { return f.id; });
+    var t0 = performance.now();
+    var res = ReconML.train(ctx, set, { features: feats, testShare: +$('testShare').value });
+    if (res.error) { st.hidden = false; st.className = 'status bad'; st.textContent = res.error; return; }
+    var ms = Math.round(performance.now() - t0);
+    state.trained = res;
+    state.model = res.model;
+    state.modelInfo = { pairs: res.counts.pairs, feedback: res.counts.feedback, auc: res.test.auc, precision: res.test.precision, recall: res.test.recall,
+      inputs: res.model.active.filter(Boolean).length, at: res.model.trainedAt };
+    store(MODEL_KEY, { model: state.model, info: state.modelInfo });
+    state.proposals = null;
+    st.hidden = false; st.className = 'status ok';
+    st.textContent = 'Trained in ' + ms + ' ms on ' + res.counts.samples.toLocaleString() + ' examples. The model is saved in this browser, so next month’s files can use it in step 06.';
+    render();
+  }
+
+  function renderTrain() {
+    var ctx = mlContext();
+    var nPairs = state.out.results ? state.out.results.filter(function (r) { return r.via === 'key' && (r.status === 'matched' || r.status === 'mismatch'); }).length : 0;
+    var left = state.out.results ? state.out.results.filter(function (r) { return r.status === 'missing_in_b' || r.status === 'missing_in_a'; }).length : 0;
+    $('trainIntro').textContent = nPairs
+      ? 'The model learns what a true pair looks like from the ' + nPairs.toLocaleString() + ' pairs matched by ID in step 03, using only amount, date, asset and text, never the ID. Then it can recognise pairs among the ' + left.toLocaleString() + ' rows that are still unmatched, where no ID links them.'
+      : 'Training needs pairs that share an ID. Choose an ID column under “Match rows on” in step 02.';
+    var list = $('featList'); list.innerHTML = '';
+    if (!state.featOn) { state.featOn = {}; ReconML.FEATURES.forEach(function (f) { state.featOn[f.id] = true; }); }
+    ReconML.FEATURES.forEach(function (f) {
+      var av = ctx.available[f.id];
+      var cb = el('input', { type: 'checkbox', id: 'f-' + f.id, disabled: av ? false : true });
+      cb.checked = av && state.featOn[f.id] !== false;
+      cb.addEventListener('change', function () { state.featOn[f.id] = this.checked; });
+      list.appendChild(el('label', { class: 'feat' + (av ? '' : ' na'), for: 'f-' + f.id }, [cb, el('span', { text: f.label }), el('small', { text: av ? f.help : 'Not available: ' + (f.id === 'same_group' ? 'no asset/currency column chosen' : f.id === 'days_apart' ? 'no date column compared' : f.id.indexOf('text') === 0 || f.id === 'shared_ref' ? 'no text columns besides the ID' : 'no amount column compared') })]));
+    });
+    $('trainBtn').disabled = !nPairs;
+    var k = $('kpis'); k.innerHTML = '';
+    var d = $('dist'); d.innerHTML = ''; $('distLegend').innerHTML = ''; $('distNote').textContent = '';
+    var tr = state.trained;
+    if (!tr) {
+      k.appendChild(el('div', { class: 'kpi', style: 'grid-column:1/-1' }, [el('span', { text: state.model ? 'A model from an earlier session is loaded: ' + modelInfoText() + '. Train again to fit it to these files.' : 'No model yet. Pick the inputs and press Train model.' })]));
+      d.appendChild(el('p', { class: 'placeholder', text: 'The chart appears after training.' }));
+      return;
+    }
+    [[fmt2(tr.test.auc), 'AUC on held-back pairs'], [pctTxt(tr.test.precision), 'precision (proposals that are right)'], [pctTxt(tr.test.recall), 'recall (true pairs found)'], [tr.counts.pairs.toLocaleString(), 'ID-matched pairs learned from']].forEach(function (x) {
+      k.appendChild(el('div', { class: 'kpi' }, [el('b', { text: x[0] }), el('span', { text: x[1] })]));
+    });
+    $('distNote').textContent = tr.testScores.length.toLocaleString() + ' examples';
+    d.appendChild(histogram(tr.testScores, tr.testLabels));
+    var lg = $('distLegend');
+    lg.appendChild(el('span', {}, [el('i', { style: 'background:var(--s1)' }), 'True pairs']));
+    lg.appendChild(el('span', {}, [el('i', { style: 'background:var(--s2)' }), 'Wrong pairs']));
+    lg.appendChild(el('span', { class: 'muted', text: 'Good separation: blue piles up on the right, orange on the left.' }));
+  }
+
+  // Histogram of model scores: two series, 10 bins, grouped bars.
+  function histogram(scores, labels) {
+    var bins = 10, W = 640, H = 220, padL = 40, padB = 34, padT = 10, padR = 10;
+    var pos = new Array(bins).fill(0), neg = new Array(bins).fill(0);
+    scores.forEach(function (s, i) { var b = Math.min(bins - 1, Math.floor(s * bins)); if (labels[i]) pos[b]++; else neg[b]++; });
+    var max = Math.max(1, Math.max.apply(null, pos.concat(neg)));
+    var nice = Math.pow(10, Math.floor(Math.log10(max)));
+    var top = Math.ceil(max / nice) * nice;
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'chart'); svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Histogram of model scores for true and wrong pairs');
+    function add(tag, at, text) { var e = document.createElementNS(ns, tag); for (var k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; svg.appendChild(e); return e; }
+    var pw = W - padL - padR, ph = H - padT - padB;
+    for (var g = 0; g <= 4; g++) {
+      var v = top * g / 4, y = padT + ph - ph * g / 4;
+      add('line', { x1: padL, x2: W - padR, y1: y, y2: y, class: 'grid' });
+      add('text', { x: padL - 6, y: y + 4, 'text-anchor': 'end' }, String(Math.round(v)));
+    }
+    var bw = pw / bins, gap = 2, barW = (bw - 8) / 2;
+    for (var b = 0; b < bins; b++) {
+      [[pos[b], 'var(--s1)', 'True pairs'], [neg[b], 'var(--s2)', 'Wrong pairs']].forEach(function (s, j) {
+        var h = ph * s[0] / top, x = padL + b * bw + 4 + j * (barW + gap / 2);
+        if (s[0] > 0) {
+          var r = add('path', { d: roundTop(x, padT + ph - h, barW - gap / 2, h, 4), fill: s[1] });
+          r.addEventListener('mousemove', function (e) { tip(e, s[2] + ': ' + s[0] + ' with score ' + (b * 10) + '–' + (b * 10 + 10) + ' %'); });
+          r.addEventListener('mouseleave', hideTip);
+        }
+      });
+      add('text', { x: padL + b * bw + bw / 2, y: H - padB + 16, 'text-anchor': 'middle' }, (b * 10) + '–' + (b * 10 + 10));
+    }
+    add('line', { x1: padL, x2: W - padR, y1: padT + ph, y2: padT + ph, class: 'axis' });
+    add('text', { x: padL + pw / 2, y: H - 4, 'text-anchor': 'middle' }, 'Model score (%)');
+    return svg;
+  }
+  function roundTop(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h);
+    return 'M' + x + ',' + (y + h) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + 'V' + (y + h) + 'Z';
+  }
+  function tip(e, text) { var t = $('tip'); t.hidden = false; t.textContent = text; t.style.left = (e.clientX + 12) + 'px'; t.style.top = (e.clientY + 12) + 'px'; }
+  function hideTip() { $('tip').hidden = true; }
+
+  var mxRows = null, mxCols = null;
+  function renderAnalyze() {
+    var tr = state.trained;
+    if (!tr) return;
+    var F = ReconML.FEATURES;
+    var activeIdx = F.map(function (f, j) { return j; }).filter(function (j) { return tr.model.active[j]; });
+    if (!mxRows) mxRows = {};
+    if (!mxCols) mxCols = {};
+    // pickers (like "Select responses / Select inputs")
+    var sel = $('mxSel'); sel.innerHTML = '';
+    function picker(label, items, map) {
+      var on = items.filter(function (it) { return map[it.key] !== false; }).length;
+      var menu = el('div', { class: 'menu' });
+      items.forEach(function (it) {
+        var cb = el('input', { type: 'checkbox' }); cb.checked = map[it.key] !== false;
+        cb.addEventListener('change', function () { map[it.key] = this.checked; renderAnalyze(); });
+        menu.appendChild(el('label', {}, [cb, it.label]));
+      });
+      return el('details', { class: 'pick' }, [el('summary', { text: label + ' · ' + on }), menu]);
+    }
+    sel.appendChild(picker('Groups (rows)', tr.matrix.map(function (m) { return { key: m.group, label: m.group }; }), mxRows));
+    sel.appendChild(picker('Inputs (columns)', activeIdx.map(function (j) { return { key: F[j].id, label: F[j].label }; }), mxCols));
+
+    var rows = tr.matrix.filter(function (m) { return mxRows[m.group] !== false; });
+    var cols = activeIdx.filter(function (j) { return mxCols[F[j].id] !== false; });
+    var t = el('table', { class: 'matrix' });
+    var hr = el('tr', {}, [el('th', { text: '' })]);
+    cols.forEach(function (j) { hr.appendChild(el('th', { text: F[j].label, title: F[j].help })); });
+    hr.appendChild(el('th', { text: 'AUC' }));
+    t.appendChild(el('thead', {}, [hr]));
+    var tb = el('tbody');
+    rows.forEach(function (m) {
+      var r = el('tr', {}, [el('th', { text: m.group + (m.group === 'All transactions' ? '' : ''), title: m.n + ' true pairs' })]);
+      cols.forEach(function (j) {
+        var v = m.share[j], step = Math.min(6, Math.floor(v * 7));
+        var c = el('td', { class: 'cell', text: Math.round(v * 100) + ' %', style: 'background:var(--seq-' + step + ');color:' + (step >= 4 ? 'var(--seq-ink-hi)' : 'var(--seq-ink-lo)') });
+        c.addEventListener('mousemove', function (e) { tip(e, m.group + ' · ' + F[j].label + ': ' + (Math.round(v * 1000) / 10) + ' % of the model’s matching power'); });
+        c.addEventListener('mouseleave', hideTip);
+        r.appendChild(c);
+      });
+      r.appendChild(el('td', { class: 'q', text: fmt2(m.auc), title: m.n + ' true pairs in this group' }));
+      tb.appendChild(r);
+    });
+    t.appendChild(tb);
+    var mw = $('matrix'); mw.innerHTML = ''; mw.appendChild(t);
+    var sc = $('scale'); sc.innerHTML = '';
+    var bar = el('span', { class: 'bar' });
+    for (var i = 0; i <= 6; i++) bar.appendChild(el('span', { style: 'background:var(--seq-' + i + ')' }));
+    sc.appendChild(el('span', { text: '0 %' })); sc.appendChild(bar); sc.appendChild(el('span', { text: '100 %' }));
+    sc.appendChild(el('span', { text: '· Each row adds up to 100 %. Inputs at 0 % add nothing the others don’t already tell the model.' }));
+
+    // weights
+    var ul = $('weights'); ul.innerHTML = '';
+    var maxW = Math.max.apply(null, activeIdx.map(function (j) { return Math.abs(tr.model.w[j]); }).concat([1e-9]));
+    activeIdx.forEach(function (j) {
+      var w = tr.model.w[j], frac = Math.abs(w) / maxW * 50;
+      var bar = el('i', { class: w < 0 ? 'neg' : '', style: w >= 0 ? 'left:50%;width:' + frac + '%' : 'right:50%;width:' + frac + '%' });
+      ul.appendChild(el('li', {}, [el('span', { text: F[j].label }), el('span', { class: 'track' }, [bar]), el('span', { class: 'v', text: (w >= 0 ? '+' : '') + w.toFixed(2) })]));
+    });
+
+    // confusion
+    var c = tr.test, box = $('confusion'); box.innerHTML = '';
+    var ct = el('table', { class: 'conf' }, [
+      el('tr', {}, [el('th', { text: '' }), el('th', { text: 'Model says pair' }), el('th', { text: 'Model says no' })]),
+      el('tr', {}, [el('th', { text: 'True pair' }), el('td', { text: c.tp }), el('td', { text: c.fn })]),
+      el('tr', {}, [el('th', { text: 'Wrong pair' }), el('td', { text: c.fp }), el('td', { text: c.tn })])
+    ]);
+    box.appendChild(el('div', { style: 'overflow-x:auto' }, [ct]));
+    box.appendChild(el('p', { class: 'muted', style: 'font-size:13px;margin:0', text: 'Precision ' + pctTxt(c.precision) + ' · recall ' + pctTxt(c.recall) + ' · F1 ' + fmt2(c.f1) + '. In step 06 every proposal still needs your OK, so a wrong proposal costs one click, not a wrong booking.' }));
+  }
+
+  function computeProposals() {
+    var out = state.out;
+    var leftA = out.results.filter(function (r) { return r.status === 'missing_in_b'; }).map(function (r) { return r.a; });
+    var leftB = out.results.filter(function (r) { return r.status === 'missing_in_a'; }).map(function (r) { return r.b; });
+    state.proposals = ReconML.predict(state.model, mlContext(), leftA, leftB, { minScore: 0.5 });
+    state.proposalsBase = { a: leftA.length, b: leftB.length };
+  }
+
+  function renderPredict() {
+    var box = $('proposals'); box.innerHTML = '';
+    if (!state.model) { box.appendChild(el('p', { class: 'placeholder', text: 'Train a model in step 04 first.' })); return; }
+    if (state.out.problems && state.out.problems.length) { box.appendChild(el('p', { class: 'placeholder', text: 'Fix the matching setup in step 02 first.' })); return; }
+    if (!state.proposals) computeProposals();
+    $('predIntro').textContent = 'Model: ' + modelInfoText() + '. It scored every combination of the ' + state.proposalsBase.a + ' unmatched rows in A and ' + state.proposalsBase.b + ' in B and proposes the best one-to-one pairs. Accepted pairs count as matched in the workbook; your answers train the next model.';
+    var shown = state.proposals.filter(function (p) { return p.score >= state.minScore; });
+    var acc = state.accepted.length, rej = state.feedback.filter(function (f) { return !f.label; }).length;
+    $('predSummary').textContent = shown.length + ' proposal' + (shown.length === 1 ? '' : 's') + ' at ' + Math.round(state.minScore * 100) + ' % or more · ' + acc + ' accepted · ' + rej + ' rejected';
+    $('retrainBtn').disabled = !state.feedback.length;
+    if (!shown.length) { box.appendChild(el('p', { class: 'placeholder', text: state.proposals.length ? 'No proposals at this level. Lower “Show from” to see weaker ones.' : 'Nothing left to pair: every unmatched row was checked and none looks like a counterpart.' })); return; }
+    var ctx = mlContext();
+    shown.forEach(function (p) {
+      var key = p.a.row + '|' + p.b.row, dec = state.decisions[key];
+      var row = el('div', { class: 'prop' + (dec === 1 ? ' accepted' : dec === 0 ? ' rejected' : '') });
+      var acts = dec == null
+        ? el('span', { class: 'acts' }, [
+            el('button', { type: 'button', class: 'btn small', text: 'Reject', onclick: function () { decide(p, 0); } }),
+            el('button', { type: 'button', class: 'btn small primary', text: 'Accept', onclick: function () { decide(p, 1); } })])
+        : el('span', { class: 'acts' }, [el('span', { class: 'state', text: dec ? 'Accepted' : 'Rejected' }), el('button', { type: 'button', class: 'icon-btn', text: 'Undo', onclick: function () { undo(p); } })]);
+      row.appendChild(el('div', { class: 'line1' }, [
+        el('span', { class: 'score', text: Math.round(p.score * 100) + ' %' }),
+        el('span', { class: 'meter' }, [el('i', { style: 'width:' + Math.round(p.score * 100) + '%' })]),
+        el('span', { class: 'rows muted', style: 'font-size:13px', text: 'A row ' + p.a.row + ' · B row ' + p.b.row }),
+        acts
+      ]));
+      var t = el('table');
+      t.appendChild(el('tr', {}, [el('th', { text: '' }), el('th', { text: 'A' }), el('th', { text: 'B' })]));
+      var shownCols = state.cfg.compares.slice();
+      shownCols.forEach(function (c) {
+        var ia = state.A.headers.indexOf(c.a), ib = state.B.headers.indexOf(c.b);
+        t.appendChild(el('tr', {}, [el('th', { text: c.a === c.b ? c.a : c.a + ' / ' + c.b }), el('td', { class: 'a', text: ia >= 0 ? E.display(p.a.r[ia]) : '' }), el('td', { class: 'b', text: ib >= 0 ? E.display(p.b.r[ib]) : '' })]));
+      });
+      if (ctx.textA.length || ctx.textB.length) {
+        t.appendChild(el('tr', {}, [el('th', { text: 'Text' }),
+          el('td', { class: 'a', text: ctx.textA.map(function (c) { return E.display(p.a.r[c]); }).filter(Boolean).join(' · ') }),
+          el('td', { class: 'b', text: ctx.textB.map(function (c) { return E.display(p.b.r[c]); }).filter(Boolean).join(' · ') })]));
+      }
+      row.appendChild(el('div', { class: 'cmp' }, [t]));
+      row.appendChild(el('div', { class: 'reasons' }, p.why.map(function (w) { return el('span', { class: w.effect >= 0 ? 'pos' : 'neg', text: w.text }); })));
+      box.appendChild(row);
+    });
+  }
+
+  function decide(p, label) {
+    var key = p.a.row + '|' + p.b.row;
+    state.decisions[key] = label;
+    state.feedback.push({ aRow: p.a.row, bRow: p.b.row, label: label });
+    if (label) state.accepted.push({ aRow: p.a.row, bRow: p.b.row, score: p.score });
+    var keepProps = state.proposals;
+    var A = state.A, B = state.B;
+    state.out = Recon.reconcile(A, B, state.cfg);
+    applyAccepted();
+    state.proposals = keepProps;           // keep the list stable while the user works through it
+    render();
+  }
+  function undo(p) {
+    var key = p.a.row + '|' + p.b.row;
+    delete state.decisions[key];
+    state.feedback = state.feedback.filter(function (f) { return !(f.aRow === p.a.row && f.bRow === p.b.row); });
+    state.accepted = state.accepted.filter(function (f) { return !(f.aRow === p.a.row && f.bRow === p.b.row); });
+    var keep = state.proposals;
+    state.out = Recon.reconcile(state.A, state.B, state.cfg);
+    applyAccepted();
+    state.proposals = keep;
+    render();
   }
 
   // ---------------------------------------------------------------------------
@@ -387,7 +739,7 @@
     return 'recon-' + n(state.a) + '-vs-' + n(state.b);
   }
   $('dlXlsx').addEventListener('click', function () {
-    save(baseName() + '.xlsx', ReconExport.build(state.A, state.B, state.cfg, state.out, { ranAt: new Date() }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    save(baseName() + '.xlsx', ReconExport.build(state.A, state.B, state.cfg, state.out, { ranAt: new Date(), modelInfo: state.accepted.length ? modelInfoText() : '' }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   });
   $('dlCsv').addEventListener('click', function () {
     save(baseName() + '-breaks.csv', ReconExport.breaksCsv(state.A, state.B, state.cfg, state.out), 'text/csv;charset=utf-8');
@@ -422,6 +774,26 @@
     openInto(e.clientX < window.innerWidth / 2 ? 'a' : 'b', files[0]);
   });
 
+  $('trainBtn').addEventListener('click', doTrain);
+  $('retrainBtn').addEventListener('click', function () { go('train'); doTrain(); });
+  $('backBtn').addEventListener('click', function () { var i = STEPS.findIndex(function (x) { return x[0] === state.step; }); if (i > 0) go(STEPS[i - 1][0]); });
+  $('nextBtn').addEventListener('click', function () { var i = STEPS.findIndex(function (x) { return x[0] === state.step; }); if (i < STEPS.length - 1) go(STEPS[i + 1][0]); });
+  $('minScore').addEventListener('input', function () { state.minScore = +this.value / 100; $('minScoreV').textContent = this.value + ' %'; renderPredict(); });
+  $('acceptHigh').addEventListener('click', function () {
+    if (!state.proposals) return;
+    state.proposals.filter(function (p) { return p.score >= 0.9 && state.decisions[p.a.row + '|' + p.b.row] == null; }).forEach(function (p) {
+      state.decisions[p.a.row + '|' + p.b.row] = 1;
+      state.feedback.push({ aRow: p.a.row, bRow: p.b.row, label: 1 });
+      state.accepted.push({ aRow: p.a.row, bRow: p.b.row, score: p.score });
+    });
+    var keep = state.proposals;
+    state.out = Recon.reconcile(state.A, state.B, state.cfg); applyAccepted(); state.proposals = keep;
+    render();
+  });
+
+  loadStoredModel();
+  (function () { var h = (location.hash || '').slice(1); if (h && STEPS.some(function (x) { return x[0] === h; })) state.step = h; })();
   loadSample();
+  if (!stepEnabled(state.step)) go('ingest');
   if (window.claude && typeof window.claude.use === 'function') getDownloads(); else downloads = 'local';
 })();
