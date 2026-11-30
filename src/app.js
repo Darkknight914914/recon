@@ -93,11 +93,12 @@
       var other = which === 'a' ? 'b' : 'a';
       state[which] = { file: file.name, format: ext(file.name), sheets: sheets, idx: 0 };
       state.note = '';
-      // One workbook with two or more sheets: use the next sheet for the other side if it still shows the sample.
-      if (sheets.length > 1 && state[other].sample) {
+      // A workbook with two or more sheets holds both sides: always use its next sheet for the other side,
+      // so a side from an earlier file is never compared with the new one by accident.
+      if (sheets.length > 1) {
         state[other] = { file: file.name, format: ext(file.name), sheets: sheets, idx: 1, sameFile: true };
         state[which].sameFile = true;
-        state.note = file.name + ' has ' + sheets.length + ' sheets, so Recon put "' + sheets[0].name + '" on side ' + which.toUpperCase() + ' and "' + sheets[1].name + '" on side ' + other.toUpperCase() + '. Change either below.';
+        state.note = file.name + ' has ' + sheets.length + ' sheets, so Recon put "' + sheets[0].name + '" on side ' + which.toUpperCase() + ' and "' + sheets[1].name + '" on side ' + other.toUpperCase() + '. To compare with a sheet from another file instead, open that file for side ' + other.toUpperCase() + '.';
       } else if (state[other].sample) {
         state.note = 'Side ' + which.toUpperCase() + ' loaded. Now open the file for side ' + other.toUpperCase() + '; until then it still shows sample data.';
       }
@@ -433,6 +434,12 @@
     out.stats.missingInB -= n; out.stats.missingInA -= n;
   }
 
+  function sideLabel(k) {
+    var sd = state[k];
+    if (sd.sample) return sd.label + ', sample';
+    return sd.file + (sd.sheets.length > 1 ? ', sheet “' + sheetOf(sd).name + '”' : '');
+  }
+
   function mlContext() { return ReconML.context(state.A, state.B, state.cfg); }
 
   function recByRow(side, row) {
@@ -485,7 +492,9 @@
     var left = state.out.results ? state.out.results.filter(function (r) { return r.status === 'missing_in_b' || r.status === 'missing_in_a'; }).length : 0;
     $('trainIntro').textContent = nPairs
       ? 'The model learns what a true pair looks like from the ' + nPairs.toLocaleString() + ' pairs matched by ID in step 03, using only amount, date, asset and text, never the ID. Then it can recognise pairs among the ' + left.toLocaleString() + ' rows that are still unmatched, where no ID links them.'
-      : 'Training needs pairs that share an ID. Choose an ID column under “Match rows on” in step 02.';
+      : (state.cfg.keys.length
+          ? 'No rows share an ID between side A (' + sideLabel('a') + ') and side B (' + sideLabel('b') + '), so there is nothing to learn from. Check in step 01 that both sides are the files you meant, and in step 02 that “Match rows on” names the ID columns.'
+          : 'Training needs pairs that share an ID. Choose an ID column under “Match rows on” in step 02.');
     var list = $('featList'); list.innerHTML = '';
     if (!state.featOn) { state.featOn = {}; ReconML.FEATURES.forEach(function (f) { state.featOn[f.id] = true; }); }
     ReconML.FEATURES.forEach(function (f) {

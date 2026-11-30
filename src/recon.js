@@ -217,7 +217,7 @@ var Recon = (function () {
   var ROLES = {
     key: /(^|\b)(id|ref|reference|referenz|tx|txid|tx id|tx hash|txn|hash|transaction id|transaction|trade id|order id|invoice|rechnung|beleg|booking|buchung|external id)(\b|$)/i,
     amount: /(amount|amt|quantity|qty|value|betrag|summe|net|gross|volume|balance|saldo)/i,
-    date: /(date|datum|time|timestamp|settled|booked|created|value date|valuta|executed)/i,
+    date: /(date|datum|time|timestamp|settled|settlement|booked|booking|buchung|created|value date|valuta|executed|captured|capture|paid|posted|processed|\bat$|\bon$)/i,
     group: /(asset|coin|currency|ccy|währung|token|symbol|instrument|account|konto|wallet)/i
   };
 
@@ -278,7 +278,14 @@ var Recon = (function () {
         pb.forEach(function (y) {
           if (!test(y)) return;
           var s = nameScore(x.name, y.name, role) + (ROLES[role].test(x.name) ? 0.2 : 0) + (ROLES[role].test(y.name) ? 0.2 : 0);
-          if (role === 'group') s += overlap(x, y);
+          if (role === 'date') s += 0.2;                       // both columns hold dates: already strong evidence
+          if (role === 'group') {
+            // A grouping column must look like an asset/currency/account, or hold the very same codes on both sides.
+            // Free-text names (counterparties) are spelled differently by banks and would create false breaks.
+            var ov = overlap(x, y);
+            if (!(ROLES.group.test(x.name) || ROLES.group.test(y.name)) && ov < 0.8) return;
+            s += ov;
+          }
           if (!bestP || s > bestP.s) bestP = { s: s, a: x.name, b: y.name };
         });
       });

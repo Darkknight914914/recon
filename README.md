@@ -68,7 +68,7 @@ On the sample month (160 transactions, 19 statement rows without an ID): test AU
 
 ## Status
 
-Prototype, tested on sample crypto ledger/custody data, bank-vs-ledger exports and 20,000-row files (matched in well under a second; the model trains on 2,000 pairs in a few seconds). Built with Claude as a coding partner.
+Prototype, tested on sample crypto ledger/custody data, bank-vs-ledger exports and 20,000-row files (matched in well under a second; the model trains on 2,000 pairs in a few seconds).
 
 ## Ideas for next versions
 
